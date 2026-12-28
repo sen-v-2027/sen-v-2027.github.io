@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="SEN-V 2027" width="1092" height="616" viewBox="-14 -14 1092 616" fill="none" stroke="#14181F" stroke-width="28" stroke-miterlimit="10" style="overflow: visible">
+<defs>
+<clipPath id="cap"><rect x="-60" y="-14" width="360" height="268"></rect></clipPath>
+</defs>
+<path d="M200 0H60A60 60 0 0 0 60 120H140A60 60 0 0 1 140 240H0"></path>
+<path transform="translate(256 0)" d="M0 0H170M0 120H170M0 240H170"></path>
+<path transform="translate(496 0)" d="M0 254V90A90 90 0 0 1 180 90V254"></path>
+<path transform="translate(732 0)" d="M0 120H90"></path>
+<g transform="translate(864 0)" stroke="#1450E0"><path clip-path="url(#cap)" d="M-8 -32.6L100 218L208 -32.6"></path></g>
+<g transform="translate(0 348)">
+<path d="M0 0H164A60 60 0 0 1 164 120H60A60 60 0 0 0 0 180V240H224"></path>
+<path d="M280 112A112 112 0 0 1 504 112V128A112 112 0 0 1 280 128Z"></path>
+<path transform="translate(560 0)" d="M0 0H164A60 60 0 0 1 164 120H60A60 60 0 0 0 0 180V240H224"></path>
+<g transform="translate(840 0)"><path clip-path="url(#cap)" d="M0 0H210L92 270"></path></g>
+</g>
+</svg>

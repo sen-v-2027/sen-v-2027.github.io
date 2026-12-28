@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="SEN-V" viewBox="-64 -22 804 804" fill="none" stroke="#14181F" stroke-width="44" stroke-miterlimit="10" style="overflow: visible">
+<path d="M200 0H60A60 60 0 0 0 60 120H140A60 60 0 0 1 140 240H0"></path>
+<path transform="translate(256 0)" d="M0 0H170M0 120H170M0 240H170"></path>
+<path transform="translate(496 0)" d="M0 262V90A90 90 0 0 1 180 90V262"></path>
+<path d="M-22 312H118L338 599L558 312H698L338 782Z" fill="#1450E0" stroke="none"></path>
+</svg>
