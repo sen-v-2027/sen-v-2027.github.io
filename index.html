@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>2027 SEN-V</title>
-<meta name="claude:search" content="과학 동아리 SEN-V의 2027년 소개 웹사이트. 목표, 물리팀과 화학팀과 생명팀, 심화 스터디와 내신 스터디, 동아리 내 포럼과 동아리 간 포럼, 친목 활동, 로고 예상안을 한 페이지에서 볼 수 있다. 흰 바탕에 화면을 가로지르는 커다란 파란 V와 그 아래의 큰 문구 Integrate. Innovate. Impart.가 특징이다.">
+<meta name="claude:search" content="과학 동아리 SEN-V의 2027년 소개 웹사이트. 목표, 물리팀과 화학팀과 생명팀, 심화 스터디와 내신 스터디, 동아리 내 포럼과 동아리 간 포럼, 친목 활동, 로고 예상안을 한 페이지에서 볼 수 있다. 흰 바탕에 화면을 가로지르는 커다란 파란 V와 세 목표를 이끄는 문구 Integrate(융합), Innovate(혁신), Impart(보편화)가 특징이다.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="과학 동아리 SEN-V의 2027년 목표와 활동을 소개합니다.">
 <meta property="og:title" content="2027 SEN-V">
@@ -58,26 +58,21 @@ svg{display:block}
 
 <main>
 <style>
-.motto{padding:clamp(72px,9vw,136px) var(--pad) 0;color:var(--blue);font-size:min(15.5vw,84px);line-height:1.04;font-weight:800;letter-spacing:-.045em}
-.motto p{display:grid}
-.motto span:nth-child(2){justify-self:center}
-.motto span:nth-child(3){justify-self:end}
-@media(min-width:761px){.motto{font-size:clamp(84px,11vw,168px)}}
-</style>
-<section class="motto" lang="en"><p><span>Integrate.</span> <span>Innovate.</span> <span>Impart.</span></p></section>
-
-<style>
-.goal .in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.4fr);gap:40px}
-.goal li{font-size:clamp(23px,3vw,40px);line-height:1.38;font-weight:700;letter-spacing:-.025em;padding:clamp(24px,3vw,40px) 0;border-top:2px solid var(--ink)}
+.goal ul{margin-top:clamp(36px,4.5vw,64px)}
+.goal li{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:0 40px;align-items:baseline;padding:clamp(28px,3.2vw,48px) 0 clamp(32px,3.6vw,54px);border-top:2px solid var(--ink)}
 .goal li:last-child{padding-bottom:0}
-@media(max-width:760px){.goal .in{grid-template-columns:minmax(0,1fr)}}
+.goal h3{display:flex;align-items:baseline;gap:.2em;color:var(--blue);font-size:clamp(76px,8.1vw,112px);line-height:1;font-weight:800;letter-spacing:-.045em;white-space:nowrap}
+.goal h3 b{color:var(--ink);font-size:.36em;letter-spacing:-.03em}
+.goal p{font-size:clamp(22px,2.2vw,30px);line-height:1.42;font-weight:600;letter-spacing:-.025em}
+@media(max-width:1100px){.goal li{grid-template-columns:minmax(0,1fr);gap:20px}}
+@media(max-width:760px){.goal h3{font-size:min(14.4vw,76px)}.goal p{font-size:20px}}
 </style>
 <section class="goal" id="goal"><div class="in">
 <h2>목표</h2>
 <ul>
-<li>과학인으로서의 책임을 인식하고 기른다.</li>
-<li>과학인의 문제해결력을 기른다.</li>
-<li>과학과 다른 분야의 지식을 융합적으로 교류하는 역량을 기른다.</li>
+<li><h3><span lang="en">Integrate.</span> <b>융합</b></h3><p>과학과 다른 분야의 지식을 융합적으로 교류하는 역량을 기른다.</p></li>
+<li><h3><span lang="en">Innovate.</span> <b>혁신</b></h3><p>과학인의 문제해결력을 기른다.</p></li>
+<li><h3><span lang="en">Impart.</span> <b>보편화</b></h3><p>과학인으로서의 책임을 인식하고 기른다.</p></li>
 </ul>
 </div></section>
 
