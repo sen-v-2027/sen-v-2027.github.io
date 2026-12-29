@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <title>2027 SEN-V</title>
-<meta name="claude:search" content="과학 동아리 SEN-V의 2027년 소개 웹사이트. 목표, 물리팀과 화학팀과 생명팀, 심화 스터디와 내신 스터디, 동아리 내 포럼과 동아리 간 포럼, 친목 활동, 로고 예상안을 한 페이지에서 볼 수 있다. 흰 바탕에 화면을 가로지르는 커다란 파란 V가 특징이다.">
+<meta name="claude:search" content="과학 동아리 SEN-V의 2027년 소개 웹사이트. 목표, 물리팀과 화학팀과 생명팀, 심화 스터디와 내신 스터디, 동아리 내 포럼과 동아리 간 포럼, 친목 활동, 로고 예상안을 한 페이지에서 볼 수 있다. 흰 바탕에 화면을 가로지르는 커다란 파란 V와 그 획을 따라 흐르는 Integrate. Innovate. Impart. 문구가 특징이다.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="과학 동아리 SEN-V의 2027년 목표와 활동을 소개합니다.">
 <meta property="og:title" content="2027 SEN-V">
-<meta property="og:description" content="과학 동아리 SEN-V의 2027년 목표와 활동">
+<meta property="og:description" content="Integrate. Innovate. Impart. 과학 동아리 SEN-V">
 <meta name="theme-color" content="#1450E0">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/wanted-sans@1.0.3/fonts/webfonts/variable/split/WantedSansVariable.css">
@@ -34,6 +34,13 @@ svg{display:block}
 .hero{position:relative;height:100svh;min-height:600px;max-height:1100px;padding:0;overflow:hidden}
 .v{position:absolute;inset:0;background:var(--blue);clip-path:polygon(0 0,19% 0,50% 61%,81% 0,100% 0,50% 98%);animation:draw .9s cubic-bezier(.6,0,.2,1)}
 @keyframes draw{from{clip-path:polygon(0 0,19% 0,50% 0,81% 0,100% 0,50% 0)}}
+.v{container-type:size}
+.v p{--a:atan2(79.5cqh,40.5cqw);color:#fff;font-size:min(4.7cqw,8.4cqh);line-height:1;font-weight:800;letter-spacing:-.03em;white-space:nowrap}
+.v span{position:absolute;translate:-50% -50%;animation:word .6s .75s cubic-bezier(.2,.7,.2,1) backwards}
+.v .i1{left:26.5%;top:33.4%;rotate:var(--a)}
+.v .i2{left:50%;top:69%;animation-delay:1.15s}
+.v .i3{left:73.5%;top:33.4%;rotate:calc(var(--a)*-1);animation-delay:1.55s}
+@keyframes word{from{opacity:0}}
 .sen{position:absolute;top:8.5%;left:50%;width:min(27vw,48svh);transform:translateX(-50%)}
 .hero h1,.hero nav{position:absolute;bottom:clamp(28px,6vh,64px)}
 .hero h1{left:var(--pad);font-size:clamp(34px,4.2vw,60px);line-height:1.08;font-weight:800;letter-spacing:-.035em}
@@ -44,13 +51,15 @@ svg{display:block}
 @media(max-width:760px){
 .hero{height:auto;max-height:none;min-height:0}
 .v{position:relative;height:62svh;min-height:400px;inset:auto}
-.sen{top:46px;width:39vw}
+.v p{font-size:min(5.7cqw,5.4cqh)}
+.v .i2{top:66%}
+.sen{top:38px;width:min(38vw,18.5svh)}
 .hero h1,.hero nav{position:static;margin:28px var(--pad) 0}
 .hero nav{display:flex;flex-wrap:wrap;gap:0 24px;margin-top:12px}
 }
 </style>
 <header class="hero">
-<div class="v"></div>
+<div class="v"><p lang="en"><span class="i1">Integrate.</span> <span class="i2">Innovate.</span> <span class="i3">Impart.</span></p></div>
 <svg class="sen" viewBox="-22 -22 720 284" fill="none" stroke="#14181F" stroke-width="44" aria-hidden="true"><path d="M200 0H60A60 60 0 0 0 60 120H140A60 60 0 0 1 140 240H0"/><path d="M256 0H426M256 120H426M256 240H426"/><path d="M496 262V90A90 90 0 0 1 676 90V262"/></svg>
 <h1><span>2027 SEN-V</span><span>과학 동아리</span></h1>
 <nav aria-label="페이지 안"><a href="#goal">목표</a><a href="#team">팀</a><a href="#study">스터디</a><a href="#forum">포럼</a><a href="#logo">로고</a></nav>
