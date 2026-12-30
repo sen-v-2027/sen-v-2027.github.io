@@ -6,7 +6,7 @@ const KAKAO = '8ecac223ed14c3716a765cd89010d16a';
 const REDIRECT = 'https://sen-v-2027.github.io/app/';
 const sb = supabase.createClient(URL_, KEY, { auth: { detectSessionInUrl: false, flowType: 'implicit' } });
 const root = document.getElementById('app'), toastEl = document.getElementById('toast');
-const T0 = Date.now(), VER = 6;
+const T0 = Date.now(), VER = 7;
 try { localStorage.removeItem('senv-look'); } catch (e) {}
 
 const N = { phys: '물리', chem: '화학', bio: '생명' }, TEAMS = ['phys', 'chem', 'bio'];
@@ -16,7 +16,7 @@ const kst = () => new Date(Date.now() + 9 * 36e5);
 const schoolYear = () => { const d = kst(); return Math.max(2027, d.getUTCFullYear() - (d.getUTCMonth() < 2 ? 1 : 0)); };
 const grade = (gi) => schoolYear() - 2008 - gi;
 const giOf = (g) => schoolYear() - 2008 - g;
-const st = { screen: 'load', tab: 'all', space: 'team', troom: '', month: Math.min(7, Math.max(3, kst().getUTCMonth() + 1)), room: '', posts: [], notices: [], replies: [], people: [], adminTab: 'wait', sure: '', back: 'home', apply: { name: '', team: '', gi: 0 } };
+const st = { screen: 'load', tab: 'all', space: 'team', month: Math.min(7, Math.max(3, kst().getUTCMonth() + 1)), room: '', posts: [], notices: [], replies: [], people: [], adminTab: 'wait', sure: '', back: 'home', apply: { name: '', team: '', gi: 0 } };
 let me = null, uid = null, busy = false, deep = false;
 
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -28,6 +28,12 @@ const icon = (t, s = 24) => `<svg width="${s}" height="${s}" viewBox="0 0 32 32"
 const MARK = '<svg width="104" viewBox="-22 -22 1000 306" fill="none" stroke="#14181F" stroke-width="44" stroke-miterlimit="10" role="img" aria-label="SEN-V"><path d="M200 0H60A60 60 0 0 0 60 120H140A60 60 0 0 1 140 240H0"/><path d="M256 0H400M256 120H400M256 240H400"/><path d="M456 262V90A80 80 0 0 1 616 90V262"/><path d="M658 130H738"/><path d="M752 -22H802L862 165L922 -22H972L886 262H838Z" fill="#1450E0" stroke="none"/></svg>';
 const EMB = document.querySelector('.panel svg').outerHTML;
 const SEN = '<svg class="sen" viewBox="-22 -22 720 284" fill="none" stroke="#14181F" stroke-width="44" role="img" aria-label="SEN-V"><path d="M200 0H60A60 60 0 0 0 60 120H140A60 60 0 0 1 140 240H0"/><path d="M256 0H426M256 120H426M256 240H426"/><path d="M496 262V90A90 90 0 0 1 676 90V262"/></svg>';
+const ABOUT = `
+<section>${[['Integrate.', '융합', '과학과 다른 분야의 지식을 융합적으로 교류하는 역량을 기른다.'], ['Innovate.', '혁신', '과학인의 문제해결력을 기른다.'], ['Impart.', '보편화', '과학 지식을 모두와 나누며 과학인의 책임을 기른다.']].map(([e, k, t]) => `<h2><span lang="en">${e}</span><small>${k}</small></h2><p>${t}</p>`).join('')}</section>
+<section><h3>팀</h3><div class="tri">${TEAMS.map((t) => `<div>${icon(t, 44)}<span>${N[t]}팀</span></div>`).join('')}</div></section>
+<section><h3>스터디</h3><p>깊이 배우는 심화 스터디와 함께 시험을 준비하는 내신 스터디를 달마다 번갈아 진행할 예정입니다.</p><div class="zz"><svg viewBox="0 0 1000 200" preserveAspectRatio="none" aria-hidden="true"><path d="M70 0H130L300 142L470 0H530L700 142L870 0H930L700 200L500 28L300 200Z" fill="#fff"/></svg>${[3, 4, 5, 6, 7].map((m, i) => `<span class="${m % 2 ? 'up' : ''}" style="left:${i * 20}%"><b>${m}월</b>${m % 2 ? '심화' : '내신'}</span>`).join('')}</div><h4>2학년</h4><p>멘토로 활동하고 싶은 사람은 1학년 내신 스터디에 참가할 수 있습니다.</p><h4>3학년</h4><p>희망하는 선배는 1학년 내신 스터디에 들어가 함께합니다.</p></section>
+<section><h3>포럼</h3><p>형식은 간소하게 하고, 심화 개념보다 아이디어를 나눕니다.</p><h4>동아리 내 포럼</h4><p>한 주제를 두고 토론이나 토의를 하거나, 기술 세미나 형식으로 진행할 예정입니다.</p><h4>동아리 간 포럼</h4><p>다른 동아리와 포럼을 열 예정입니다.</p><p><b>SEMO</b> 세렌디피티, MO와 함께<br><b>어셈블리와의 포럼</b></p><p>2027 SEN-V는 외부 포럼을 진행하지 않습니다.</p></section>
+<section><h3>친목 활동</h3><p>선후배 사이가 돈독해지도록 친목 활동을 자주 열고자 합니다.</p></section>`;
 const BUBBLE = '<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 3H16V13H8L4.5 16V13H2Z"/></svg>';
 const CHECK = '<svg width="20" height="16" viewBox="0 0 34 26" aria-hidden="true"><path d="M0 0H8L17 15L26 0H34L17 26Z" fill="currentColor"/></svg>';
 const BACK = '<button class="back" data-go="back" aria-label="뒤로"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M15 4L7 12L15 20"/></svg></button>';
@@ -40,7 +46,7 @@ const isTop = () => !!me && (me.role === 'head' || me.role === 'vice');
 const inRoom = (r) => !!me && (me.team === r || (r === 'g1' && (grade(me.gi) === 1 || me.study === 'in')) || (r === 'g2' && grade(me.gi) === 2));
 const rooms = () => st.month % 2 ? [me.team, ...TEAMS.filter((t) => t !== me.team)] : ['g2', 'g1'].filter((r) => inRoom(r) || isTop());
 const room = () => { const l = rooms(); return l.includes(st.room) ? st.room : (l.find(inRoom) || l[0]); };
-const troom = () => st.troom || me.team;
+const troom = () => me.team;
 const studyPosts = (r) => st.posts.filter((p) => p.kind === 'study' && p.room === r && p.month === st.month);
 const teamPosts = (r) => st.posts.filter((p) => p.kind === 'team' && p.room === r);
 const canWrite = (s) => s === 'notice' ? canNotice() : s === 'study' ? !!room() && (isTop() || (me.role === 'lead' && me.team === room())) : s === 'team' ? troom() === me.team : true;
@@ -95,10 +101,10 @@ const V = {
   wait: () => `<div class="screen"><div class="top"><span class="mark">${MARK}</span></div><div class="scroll"><svg class="waitv" viewBox="0 0 342 250" style="display:block;width:100%;max-height:38vh;margin-top:32px" aria-hidden="true"><path d="M0 0H72L171 142L171 246Z" fill="#1450E0"/><path class="r" d="M342 0H270L171 142L171 246Z"/></svg><h1 class="big" style="margin-top:40px">동장의 승인을<br>기다리고 있어요</h1><div class="who" style="margin-top:18px;font-size:17px">${icon(me.team, 26)}<span>${esc(me.name)}, ${by(me)}</span></div></div><div style="padding:0 24px 28px;display:flex;gap:24px"><button class="link" data-do="reapply">다시 쓰기</button><button class="link" data-do="logout">로그아웃</button></div></div>`,
   home: () => {
     const n = st.notices[0], r = room(), i = ideas()[0], s = [...teamPosts(me.team), ...(r ? studyPosts(r) : [])].sort((a, b) => a.created_at < b.created_at ? 1 : -1)[0], sp = s && s.kind === 'study';
-    return `<div class="home"><div class="rows"><button data-go="${n ? 'one:' + n.id : 'notice'}"><small${n && !n.done ? ' class="new"' : ''}>공지</small><span>${n ? esc(n.title) : '아직 공지가 없어요'}</span></button><button data-go="${sp ? 'study' : 'team'}"><small>${sp ? `${ROOM[r]} ${st.month % 2 ? '심화' : '내신'} 스터디` : ROOM[me.team]}</small><span>${s ? esc(s.title) : '첫 글을 남겨 보세요'}</span></button><button ${i ? `data-post="${i.id}"` : 'data-go="feed"'}><small>아이디어</small><span>${i ? esc(i.title) : '첫 아이디어를 남겨 보세요'}</span></button></div>${nav('home')}</div><div class="panel${st.drop ? ' load' : ''}" role="img" aria-label="SEN-V">${EMB}</div><button class="mebtn" data-go="me" aria-label="내 정보${isHead() && waiting() ? ', 새 신청 ' + waiting() + '개' : ''}"><svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="13" cy="8.500" r="4.500"/><path d="M4 23C4 17.500 8 15.500 13 15.500S22 17.500 22 23"/></svg>${isHead() && waiting() ? '<i class="dot"></i>' : ''}</button>`;
+    return `<div class="home"><div class="rows"><button data-go="${n ? 'one:' + n.id : 'notice'}"><small${n && !n.done ? ' class="new"' : ''}>공지</small><span>${n ? esc(n.title) : '아직 공지가 없어요'}</span></button><button data-go="${sp ? 'study' : 'team'}"><small>${sp ? `${ROOM[r]} ${st.month % 2 ? '심화' : '내신'} 스터디` : ROOM[me.team]}</small><span>${s ? esc(s.title) : '첫 글을 남겨 보세요'}</span></button><button ${i ? `data-post="${i.id}"` : 'data-go="feed"'}><small>아이디어</small><span>${i ? esc(i.title) : '첫 아이디어를 남겨 보세요'}</span></button></div>${nav('home')}</div><div class="panel${st.drop ? ' load' : ''}"><button class="pull" aria-label="센브이 소개" aria-expanded="false">${EMB}</button><div class="about" inert>${ABOUT}</div></div><button class="mebtn" data-go="me" aria-label="내 정보${isHead() && waiting() ? ', 새 신청 ' + waiting() + '개' : ''}"><svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="13" cy="8.500" r="4.500"/><path d="M4 23C4 17.500 8 15.500 13 15.500S22 17.500 22 23"/></svg>${isHead() && waiting() ? '<i class="dot"></i>' : ''}</button>`;
   },
   feed: () => { const l = ideas().filter((p) => st.tab === 'all' || p.team === st.tab); return `<div class="screen"><div class="top"><span class="mark">${MARK}</span></div><div class="tabs" style="padding:0 24px 8px">${[['all', '전체'], ...TEAMS.map((t) => [t, N[t]])].map(([k, n]) => `<button aria-pressed="${st.tab === k}" data-tab="${k}">${n}</button>`).join('')}</div><div class="scroll" style="padding-top:0">${l.map((p) => card(p)).join('') || '<p class="empty">첫 아이디어를 남겨 보세요</p>'}</div>${nav('feed')}</div>`; },
-  team: () => { const r = troom(); return `<div class="screen">${spaces('team')}<div class="scroll" style="padding-top:22px"><div style="display:flex;align-items:center;gap:12px">${icon(r, 40)}<h1 class="big">${ROOM[r]}</h1></div><div class="chips" style="margin:18px 0 22px">${[me.team, ...TEAMS.filter((t) => t !== me.team)].map((k) => chip(k === r, `data-troom="${k}"`, N[k])).join('')}</div>${board(teamPosts(r), r, 'team')}</div>${nav('team')}</div>`; },
+  team: () => { const r = troom(); return `<div class="screen">${spaces('team')}<div class="scroll" style="padding-top:22px"><div style="display:flex;align-items:center;gap:12px">${icon(r, 40)}<h1 class="big">${ROOM[r]}</h1></div><div style="height:22px"></div>${board(teamPosts(r), r, 'team')}</div>${nav('team')}</div>`; },
   study: () => {
     const l = rooms(), r = room(), g = grade(me.gi), deep = st.month % 2, all = r ? studyPosts(r) : [];
     const ask = !deep && g >= 2 && me.study !== 'in' ? `<button class="chip ${me.study === 'ask' ? 'wait' : 'blue'}" data-do="ask">${me.study === 'ask' ? '승인 기다리는 중' : g === 2 ? '1학년 멘토 신청' : '1학년 스터디 참여 신청'}</button>` : '';
@@ -126,24 +132,40 @@ const V = {
 };
 const del = (k, id = '') => { const key = k + id, on = st.sure === key; return `<button class="link${on ? ' red' : ''}" data-del="${k}" data-id="${id}">${on ? '정말 지우기' : '지우기'}</button>`; };
 
+const curtain = (p, live) => {
+  const el = root.querySelector('.panel'); if (!el) return; const H = el.offsetHeight, D = H - 201;
+  st.p = Math.max(0, Math.min(1, p)); el.classList.toggle('drag', !!live);
+  root.style.setProperty('--p', st.p); root.style.setProperty('--d', st.p * D + 'px'); root.style.setProperty('--e', st.p * (H - 82) + 'px');
+  if (live) return;
+  const on = st.p === 1; if (on === !!st.open) return; st.open = on;
+  el.querySelector('.about').inert = !on; el.querySelector('.pull').setAttribute('aria-expanded', on); root.querySelector('.home').inert = on; root.querySelector('.mebtn').inert = on;
+  if (on) { try { localStorage.setItem('senv-pulled', '1'); } catch (e) {} if (!deep) { history.pushState(null, ''); deep = true; } } else setTimeout(() => { const a = root.querySelector('.about'); if (a && !st.open) a.scrollTop = 0; }, 600);
+};
+let pull = null;
+root.addEventListener('pointerdown', (e) => { if (!e.target.closest('.pull') || e.button) return; const h = root.querySelector('.panel').offsetHeight; pull = { y: e.clientY, p: st.open ? 1 : 0, D: h - 201, t: e.timeStamp, ly: e.clientY, v: 0, moved: false }; e.target.closest('.pull').setPointerCapture(e.pointerId); });
+root.addEventListener('pointermove', (e) => { if (!pull) return; const dy = e.clientY - pull.y; if (Math.abs(dy) > 6) pull.moved = true; if (!pull.moved) return; pull.v = (e.clientY - pull.ly) / Math.max(1, e.timeStamp - pull.t); pull.ly = e.clientY; pull.t = e.timeStamp; curtain(pull.p + dy / pull.D, true); });
+const drop = () => { if (!pull) return; const q = pull; pull = null; if (!q.moved) return; st.slid = Date.now(); curtain(q.v > .4 ? 1 : q.v < -.4 ? 0 : (q.p ? st.p > .78 : st.p > .22) ? 1 : 0); };
+root.addEventListener('pointerup', drop); root.addEventListener('pointercancel', drop);
+addEventListener('resize', () => { if (st.screen === 'home') curtain(st.open ? 1 : 0); });
+const nudge = () => { try { if (localStorage.getItem('senv-pulled')) return; } catch (e) { return; } setTimeout(() => { if (st.screen === 'home' && !st.open && !pull) { curtain(.07, true); root.querySelector('.panel').classList.remove('drag'); setTimeout(() => { if (st.screen === 'home' && !st.open && !pull) curtain(0); }, 420); } }, 1500); };
 const PARENT = { one: 'notice', me: 'home', admin: 'me', join: 'post' };
 const show = (screen, keep) => {
   const old = root.querySelector('.scroll'), y = keep && old ? old.scrollTop : 0;
-  st.screen = screen; root.innerHTML = V[screen]();
+  st.screen = screen; st.open = false; st.p = 0; pull = null; ['--p', '--d', '--e'].forEach((k) => root.style.removeProperty(k)); root.innerHTML = V[screen]();
   const s = root.querySelector('.scroll'); if (s && y) s.scrollTop = y;
   if (!deep && me && me.status === 'in' && screen !== 'home') { history.pushState(null, ''); deep = true; }
 };
 const keepDraft = () => { const t = root.querySelector('#title'), b = root.querySelector('#body'); if (t) st.dTitle = t.value; if (b) st.dBody = unrich(b); };
 const goBack = () => { st.sure = ''; const s = st.screen; if (s === 'post') show(st.from || 'feed'); else if (s === 'write') show(st.back); else if (s === 'join' && st.other) { st.other = null; show('join'); } else show(PARENT[s] || 'home'); };
-const refresh = () => load().then(() => { if (['home', 'feed', 'team', 'study', 'notice', 'me', 'admin'].includes(st.screen)) show(st.screen, true); }).catch(() => {});
+const refresh = () => load().then(() => { if (!st.open && !pull && ['home', 'feed', 'team', 'study', 'notice', 'me', 'admin'].includes(st.screen)) show(st.screen, true); }).catch(() => {});
 const openPost = (id) => act(async () => { if (['home', 'feed', 'team', 'study'].includes(st.screen)) st.from = st.screen; st.cur = id; st.sure = ''; await loadReplies(id); show('post'); });
 
 const enter = async (first) => {
   await loadMe();
   if (!me) { show('apply'); return; }
   if (me.status === 'wait') { show('wait'); poll(); return; }
-  st.room = st.troom = ''; await load();
-  if (first) { st.drop = true; show('home'); st.drop = false; const p = root.querySelector('.panel'); p.getBoundingClientRect(); requestAnimationFrame(() => requestAnimationFrame(() => p.classList.remove('load'))); }
+  st.room = ''; await load();
+  if (first) { st.drop = true; show('home'); st.drop = false; const p = root.querySelector('.panel'); p.getBoundingClientRect(); requestAnimationFrame(() => requestAnimationFrame(() => p.classList.remove('load'))); nudge(); }
   else show('home');
 };
 let pt;
@@ -194,13 +216,13 @@ const go = (t) => {
 };
 root.addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b || b.disabled) return; const d = b.dataset;
+  if (b.classList.contains('pull')) { if (Date.now() - (st.slid || 0) > 350) curtain(st.open ? 0 : 1); return; }
   if (d.go) return go(d.go);
   if (d.do) return DO[d.do]();
   if (d.post) return openPost(+d.post);
   if (d.fmt) return fmt(d.fmt);
   if (d.tab) { st.tab = d.tab; return show('feed'); }
   if (d.month) { st.month = +d.month; st.room = ''; return show('study'); }
-  if (d.troom) { st.troom = d.troom; return show('team'); }
   if (d.room) { st.room = d.room; return show('study'); }
   if (d.team) { st.apply.team = d.team; return show('apply', true); }
   if (d.gi) { st.apply.gi = +d.gi; return show('apply', true); }
@@ -233,10 +255,10 @@ root.addEventListener('paste', (e) => { if (!e.target.closest || !e.target.close
 root.addEventListener('drop', (e) => { if (e.target.closest && e.target.closest('#body')) e.preventDefault(); });
 root.addEventListener('input', (e) => { if (e.target.id === 'body' && !e.target.textContent && e.target.querySelectorAll('br').length < 2) e.target.innerHTML = ''; if (e.target.id === 'name') { st.apply.name = e.target.value; const a = st.apply; root.querySelector('.cta').disabled = !(a.name.trim() && a.team && a.gi); } });
 root.addEventListener('submit', (e) => { e.preventDefault(); const i = root.querySelector('#say'), body = i.value.trim(); if (!body) return; act(async () => { await run(sb.from('replies').insert({ post_id: st.cur, body })); await loadReplies(st.cur); post(st.cur).count = st.replies.length; show('post'); const s = root.querySelector('.scroll'); s.scrollTop = s.scrollHeight; }); });
-addEventListener('popstate', () => { deep = false; if (!me || me.status !== 'in' || st.screen === 'home') return; goBack(); });
+addEventListener('popstate', () => { deep = false; if (st.open) return curtain(0); if (!me || me.status !== 'in' || st.screen === 'home') return; goBack(); });
 const update = async () => { try {
   const v = (await (await fetch('version.json?' + Date.now(), { cache: 'no-store' })).json()).v;
-  if (v > VER && !['write', 'join', 'apply'].includes(st.screen) && !(root.querySelector('#say') || {}).value && sessionStorage.getItem('senv-ver') !== String(v)) { sessionStorage.setItem('senv-ver', v); location.reload(); }
+  if (v > VER && !['write', 'join', 'apply'].includes(st.screen) && !st.open && !(root.querySelector('#say') || {}).value && sessionStorage.getItem('senv-ver') !== String(v)) { sessionStorage.setItem('senv-ver', v); location.reload(); }
 } catch (e) {} };
 if (!location.search) update();
 setInterval(() => { if (!document.hidden) update(); }, 3e5);
