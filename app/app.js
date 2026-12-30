@@ -6,7 +6,7 @@ const KAKAO = '8ecac223ed14c3716a765cd89010d16a';
 const REDIRECT = 'https://sen-v-2027.github.io/app/';
 const sb = supabase.createClient(URL_, KEY, { auth: { detectSessionInUrl: false, flowType: 'implicit' } });
 const root = document.getElementById('app'), toastEl = document.getElementById('toast');
-const T0 = Date.now(), VER = 15;
+const T0 = Date.now(), VER = 16;
 try { localStorage.removeItem('senv-look'); } catch (e) {}
 
 const N = { phys: '물리', chem: '화학', bio: '생명' }, TEAMS = ['phys', 'chem', 'bio'];
@@ -193,7 +193,9 @@ const pickFiles = async (files) => {
 };
 const uuid = () => { const h = hex(16); return [h.slice(0, 8), h.slice(8, 12), h.slice(12, 16), h.slice(16, 20), h.slice(20)].join('-'); };
 const reel = () => { const el = root.querySelector('.reel'), at = el.querySelector(`[data-id="${st.cur}"]`); if (!el) return; el.scrollLeft = at ? at.offsetLeft : 0; let t; el.addEventListener('scroll', () => { clearTimeout(t); t = setTimeout(() => { const p = st.photos[Math.round(el.scrollLeft / el.clientWidth)]; if (!p || p.id === st.cur || st.screen !== 'photo') return; st.cur = p.id; st.sure = ''; root.querySelector('.cap').innerHTML = photoCap(p); root.querySelector('.top').innerHTML = BACK + (p.author_id === uid || isTop() ? del('photo') : ''); }, 90); }); };
-const tint = (c) => { const m = document.querySelector('meta[name=theme-color]'); if (m.content !== c) m.content = c; document.body.style.background = c === '#FFFFFF' ? '' : c; };
+let tinted = '#1450E0';
+const tint = (t) => { tinted = t; const wide = innerWidth > 480, c = wide ? '#ECEEF0' : t, m = document.querySelector('meta[name=theme-color]'); if (m.content !== c) m.content = c; document.body.style.background = wide ? '' : c; };
+tint(tinted); addEventListener('resize', () => tint(tinted));
 const PARENT = { album: 'home', photo: 'album', upload: 'album', one: 'notice', me: 'home', admin: 'me', join: 'post' };
 const show = (screen, keep) => {
   const old = root.querySelector('.scroll'), y = keep && old ? old.scrollTop : 0, said = keep && (root.querySelector('#say') || {}).value; if (screen !== 'post' && screen !== 'one') st.pick = null;
