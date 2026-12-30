@@ -6,7 +6,7 @@ const KAKAO = '8ecac223ed14c3716a765cd89010d16a';
 const REDIRECT = 'https://sen-v-2027.github.io/app/';
 const sb = supabase.createClient(URL_, KEY, { auth: { detectSessionInUrl: false, flowType: 'implicit' } });
 const root = document.getElementById('app'), toastEl = document.getElementById('toast');
-const T0 = Date.now(), VER = 19;
+const T0 = Date.now(), VER = 20;
 try { localStorage.removeItem('senv-look'); } catch (e) {}
 
 const N = { phys: '물리', chem: '화학', bio: '생명' }, TEAMS = ['phys', 'chem', 'bio'];
@@ -50,7 +50,7 @@ const isTop = () => !!me && (me.role === 'head' || me.role === 'vice');
 const inRoom = (r) => !!me && (me.team === r || (r === 'g1' && (grade(me.gi) === 1 || me.study === 'in')) || (r === 'g2' && grade(me.gi) === 2));
 const rooms = () => st.month % 2 ? [me.team, ...TEAMS.filter((t) => t !== me.team)] : ['g2', 'g1'].filter((r) => inRoom(r) || isTop());
 const room = () => { const l = rooms(); return l.includes(st.room) ? st.room : (l.find(inRoom) || l[0]); };
-const troom = () => me.team;
+const troom = () => (isHead() && st.troom) || me.team;
 const studyPosts = (r) => st.posts.filter((p) => p.kind === 'study' && p.room === r && p.month === st.month);
 const teamPosts = (r) => st.posts.filter((p) => p.kind === 'team' && p.room === r);
 const canWrite = (s) => s === 'notice' ? canNotice() : s === 'study' ? !!room() && (isTop() || (me.role === 'lead' && me.team === room())) : s === 'team' ? troom() === me.team : true;
@@ -135,7 +135,7 @@ const V = {
     return `<div class="home"><div class="rows"><button data-go="${n ? 'one:' + n.id : 'notice'}"><small${n && !n.done ? ' class="new"' : ''}>공지</small><span>${n ? esc(n.title) : '아직 공지가 없어요'}</span></button><button data-go="${sp ? 'study' : 'team'}"><small>${sp ? `${ROOM[r]} ${st.month % 2 ? '심화' : '내신'} 스터디` : ROOM[me.team]}</small><span>${s ? esc(s.title) : '첫 글을 남겨 보세요'}</span></button><button ${i ? `data-post="${i.id}"` : 'data-go="feed"'}><small>아이디어</small><span>${i ? esc(i.title) : '첫 아이디어를 남겨 보세요'}</span></button></div>${!pkey || belled() || flag('senv-nobell') ? '' : '<div class="bell"><button data-do="bell"><svg width="22" height="24" viewBox="0 0 22 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M4 17V10.500A7 7 0 0 1 18 10.500V17M1 17H21M8 21.500H14"/></svg>공지 알림 받기</button><button data-do="nobell" aria-label="닫기"><svg width="18" height="18" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2.8" aria-hidden="true"><path d="M5 5L21 21M21 5L5 21"/></svg></button></div>'}${nav('home')}</div><div class="panel${st.drop ? ' load' : ''}"><button class="pull" aria-label="센브이 소개" aria-expanded="false">${EMB}</button><div class="about" inert>${ABOUT}</div></div><button class="mebtn alb" data-do="album" aria-label="사진첩"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M3 4H25V24H3Z"/><path d="M3 20L10 12.500L15 18L18 15L25 21"/><circle cx="18.500" cy="9.500" r="1.600"/></svg></button><button class="mebtn" data-go="me" aria-label="내 정보${isHead() && waiting() ? ', 새 신청 ' + waiting() + '개' : ''}"><svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="13" cy="8.500" r="4.500"/><path d="M4 23C4 17.500 8 15.500 13 15.500S22 17.500 22 23"/></svg>${isHead() && waiting() ? '<i class="dot"></i>' : ''}</button>`;
   },
   feed: () => { const l = ideas().filter((p) => st.tab === 'all' || p.team === st.tab); return `<div class="screen"><div class="top">${HOMEMARK}</div><div class="tabs" style="padding:0 24px 8px">${[['all', '전체'], ...TEAMS.map((t) => [t, N[t]])].map(([k, n]) => `<button aria-pressed="${st.tab === k}" data-tab="${k}">${n}</button>`).join('')}</div><div class="scroll" style="padding-top:0">${l.map((p) => card(p)).join('') || '<p class="empty">첫 아이디어를 남겨 보세요</p>'}</div>${nav('feed')}</div>`; },
-  team: () => { const r = troom(); return `<div class="screen">${spaces('team')}<div class="scroll" style="padding-top:22px"><div style="display:flex;align-items:center;gap:12px">${icon(r, 40)}<h1 class="big">${ROOM[r]}</h1><button class="link" style="margin-left:auto" data-go="members">부원 ${st.members.filter((p) => p.team === r).length}명</button></div><div style="height:22px"></div>${board(teamPosts(r), r, 'team')}</div>${nav('team')}</div>`; },
+  team: () => { const r = troom(); return `<div class="screen">${spaces('team')}<div class="scroll" style="padding-top:22px"><div style="display:flex;align-items:center;gap:12px">${icon(r, 40)}<h1 class="big">${ROOM[r]}</h1><button class="link" style="margin-left:auto" data-go="members">부원 ${st.members.filter((p) => p.team === r).length}명</button></div>${isHead() ? `<div class="chips" style="margin:16px 0 22px">${[me.team, ...TEAMS.filter((t) => t !== me.team)].map((t) => chip(t === r, `data-troom="${t}"`, N[t])).join('')}</div>` : '<div style="height:22px"></div>'}${board(teamPosts(r), r, 'team')}</div>${nav('team')}</div>`; },
   study: () => {
     const l = rooms(), r = room(), g = grade(me.gi), deep = st.month % 2, all = r ? studyPosts(r) : [];
     const ask = !deep && g >= 2 && me.study !== 'in' ? `<button class="chip ${me.study === 'ask' ? 'wait' : 'blue'}" data-do="ask">${me.study === 'ask' ? '승인 기다리는 중' : g === 2 ? '1학년 멘토 신청' : '1학년 스터디 참여 신청'}</button>` : '';
@@ -262,10 +262,10 @@ const finishLogin = async (q) => {
   const { data, error } = await sb.auth.signInWithIdToken({ provider: 'kakao', token: d.id_token, access_token: d.access_token, nonce: saved.nonce });
   if (error) throw error; return data.session;
 };
-const logout = async () => { await silence().catch(() => {}); await sb.auth.signOut({ scope: 'local' }); me = null; uid = null; try { localStorage.removeItem('senv-urls'); } catch (e) {} Object.keys(urls).forEach((k) => delete urls[k]); Object.assign(st, { posts: [], notices: [], people: [], replies: [], photos: [], up: [], members: [], apply: { name: '', team: '', gi: 0 } }); history.replaceState(null, '', location.pathname); show('login'); };
+const logout = async () => { await silence().catch(() => {}); await sb.auth.signOut({ scope: 'local' }); me = null; uid = null; try { localStorage.removeItem('senv-urls'); } catch (e) {} Object.keys(urls).forEach((k) => delete urls[k]); Object.assign(st, { troom: '', posts: [], notices: [], people: [], replies: [], photos: [], up: [], members: [], apply: { name: '', team: '', gi: 0 } }); history.replaceState(null, '', location.pathname); show('login'); };
 
 const DO = {
-  locked: () => toast(st.screen === 'notice' ? '공지는 동장, 부동장, 팀장이 올려요' : !room() ? '참여하는 내신 스터디가 아직 없어요' : st.month % 2 ? '심화 글은 동장, 부동장, 그 팀의 팀장이 올려요' : '내신 글은 동장, 부동장이 올려요'),
+  locked: () => toast(st.screen === 'notice' ? '공지는 동장, 부동장, 팀장이 올려요' : st.screen === 'team' ? `${ROOM[troom()]} 글은 ${ROOM[troom()]} 부원이 올려요` : !room() ? '참여하는 내신 스터디가 아직 없어요' : st.month % 2 ? '심화 글은 동장, 부동장, 그 팀의 팀장이 올려요' : '내신 글은 동장, 부동장이 올려요'),
   bell: () => act(async () => {
     const s = st.screen; if (belled()) { await silence(); return show(s, true); }
     if (!pushy) return toast(/iPhone|iPad|Macintosh/.test(navigator.userAgent) ? '홈 화면에 추가한 앱에서 켤 수 있어요' : '크롬에서 열면 켤 수 있어요');
@@ -305,6 +305,7 @@ const go = (t) => {
   if (t === 'write') { st.back = ['team', 'study', 'notice'].includes(st.screen) ? st.screen : 'feed'; st.edit = null; st.pin = false; st.dTitle = st.dBody = ''; show('write'); root.querySelector('#title').focus(); return; }
   if (t === 'members') st.mfrom = st.screen;
   if (t === 'join') { st.other = null; return show('join'); }
+  if (t === 'team' && st.screen === 'home') st.troom = '';
   if (t === 'team' || t === 'study') st.space = t;
   show(t); refresh();
 };
@@ -321,6 +322,7 @@ root.addEventListener('click', (e) => {
   if (d.react) return act(async () => { const n = d.t[0] === 'n', id = +d.t.slice(1), off = b.getAttribute('aria-pressed') === 'true'; if (d.t[0] === 'p') { await run(sb.rpc('react_post', { p_post: id, p_kind: off ? null : d.react })); const p = post(id); p.reactions = await run(sb.from('reactions').select('kind,user_id').eq('post_id', id)); return show('post', true); } await run(sb.rpc('react', { p_notice: n ? id : null, p_reply: n ? null : id, p_kind: off ? null : d.react })); st.pick = null; if (n) { st.notices = await run(sb.rpc('list_notices')); show('one', true); } else { await reReply(); show(st.screen, true); } });
   if (d.tab) { st.tab = d.tab; return show('feed'); }
   if (d.month) { st.month = +d.month; st.room = ''; return show('study'); }
+  if (d.troom) { st.troom = d.troom; return show('team'); }
   if (d.room) { st.room = d.room; return show('study'); }
   if (d.team) { st.apply.team = d.team; return show('apply', true); }
   if (d.gi) { st.apply.gi = +d.gi; return show('apply', true); }
