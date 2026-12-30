@@ -161,59 +161,5 @@ footer img{display:block;height:44px;width:auto}
 </main>
 
 <footer><span>2027 SEN-V</span><a href="#" aria-label="맨 위로"><img src="logo-emblem.svg" alt="" width="620" height="692"></a></footer>
-<!-- candidates:start -->
-<style>
-.team li{align-content:start}
-.team .tile{position:relative}
-.team .tile button{display:flex;align-items:center;gap:10px;min-height:44px;margin-top:-12px;padding:0;border:0;background:none;color:inherit;font:600 17px/1.3 inherit;font-family:inherit;letter-spacing:-.01em;cursor:pointer}
-.team .tile button::after{content:"";position:absolute;inset:0}
-.team .tile button:focus-visible{outline:0}
-.team .tile button:focus-visible::after{outline:3px solid var(--blue);outline-offset:-3px}
-.team .tile i{position:relative;width:16px;height:16px}
-.team .tile i::before,.team .tile i::after{content:"";position:absolute;left:0;top:7px;width:16px;height:2.5px;background:currentColor;transition:rotate .25s}
-.team .tile i::after{rotate:90deg}
-.team .tile [aria-expanded=true] i::after{rotate:0deg}
-.team .tile:has([aria-expanded=true]){background:var(--c);color:#fff}
-.team .tile:has([aria-expanded=true]) img{filter:brightness(0) invert(1)}
-.team .tile[data-team=biology]:has([aria-expanded=true]) img{content:url(team-biology-on.svg);filter:none}
-.team li.say{display:block;justify-items:stretch;grid-column:1/-1;padding:clamp(48px,6vw,88px) var(--pad) clamp(52px,6.5vw,96px);background:var(--c);color:#fff;font-size:17px;font-weight:500;line-height:1.75;letter-spacing:-.01em}
-.team li.say[hidden]{display:none}
-.say h3{font-size:clamp(26px,3vw,40px);font-weight:800}
-.say div{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:40px clamp(32px,4vw,56px);margin-top:clamp(32px,4vw,52px)}
-.say h4{margin:0 0 14px;padding-top:18px;border-top:2px solid #fff;font-size:24px;line-height:1.3;font-weight:700}
-.say p{text-wrap:pretty;max-width:36em}
-@media(min-width:761px){.team li.tile,.team li[data-team]{order:1}.team li.say{order:2;margin-top:-4px}}
-@media(max-width:760px){.team .tile button{grid-column:2;margin-top:-30px;font-size:15px}.team li.say{margin-top:-4px}.say div{grid-template-columns:minmax(0,1fr)}}
-</style>
-<script>
-{
-const END=Date.parse('2026-12-30T18:00:00+09:00');
-const color={physics:'#1450E0',biology:'#0C7A4B'};
-const clear=()=>{document.querySelectorAll('.team .say,.team .tile button').forEach(e=>e.remove());document.querySelectorAll('.team .tile').forEach(e=>e.classList.remove('tile'))};
-if(Date.now()<END)fetch('candidates.json',{cache:'no-store'}).then(r=>r.ok?r.json():Promise.reject()).then(data=>{
-if(Date.now()>=END)return;
-const pairs=[];
-for(const [team,people] of Object.entries(data)){
-const li=document.querySelector(`.team [data-team="${team}"]`);
-const btn=document.createElement('button'),say=document.createElement('li'),h=document.createElement('h3'),box=document.createElement('div');
-btn.type='button';btn.append('후보의 한마디',document.createElement('i'));
-btn.setAttribute('aria-expanded','false');btn.setAttribute('aria-controls','say-'+team);
-say.className='say';say.id='say-'+team;say.hidden=true;
-h.textContent='팀장 후보의 한마디';box.style.setProperty('--n',people.length);
-for(const p of people){const a=document.createElement('article'),n=document.createElement('h4'),t=document.createElement('p');n.textContent=p.name;t.textContent=p.text;a.append(n,t);box.append(a)}
-say.append(h,box);
-for(const e of [li,say])e.style.setProperty('--c',color[team]);
-li.classList.add('tile');li.append(btn);li.after(say);pairs.push([btn,say]);
-btn.addEventListener('click',()=>{
-const open=say.hidden;
-for(const [b,s] of pairs){const on=b===btn&&open;s.hidden=!on;b.setAttribute('aria-expanded',on)}
-if(open)(innerWidth>760?say:li).scrollIntoView({block:innerWidth>760?'nearest':'start'});
-});
-}
-const tick=()=>Date.now()>=END?clear():setTimeout(tick,Math.min(END-Date.now(),30000));tick();
-}).catch(()=>{});
-}
-</script>
-<!-- candidates:end -->
 </body>
 </html>
