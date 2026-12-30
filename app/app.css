@@ -190,3 +190,5 @@ textarea{caret-color:#1450E0}
 .cap>span{display:block;margin-top:8px;font-size:15px;color:#C3CAD4}.cap .nm{color:#fff}
 .field{display:block;width:100%;height:60px;border-bottom:2px solid #14181F;font-size:20px;font-weight:600;letter-spacing:-.02em;color:#14181F}
 .field+.field{margin-top:14px}.field:focus{border-color:#1450E0}.field:focus-visible{outline:none}
+.joinbtn{margin-top:14px;height:42px;padding:0 14px;display:inline-flex;align-items:center;gap:9px;font-size:15px;font-weight:700;color:#1450E0;box-shadow:inset 0 0 0 1.5px #1450E0}
+.meta .mini svg:first-child{margin-left:0}.meta .gap{width:6px}

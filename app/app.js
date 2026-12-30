@@ -6,7 +6,7 @@ const KAKAO = '8ecac223ed14c3716a765cd89010d16a';
 const REDIRECT = 'https://sen-v-2027.github.io/app/';
 const sb = supabase.createClient(URL_, KEY, { auth: { detectSessionInUrl: false, flowType: 'implicit' } });
 const root = document.getElementById('app'), toastEl = document.getElementById('toast');
-const T0 = Date.now(), VER = 11;
+const T0 = Date.now(), VER = 12;
 try { localStorage.removeItem('senv-look'); } catch (e) {}
 
 const N = { phys: '물리', chem: '화학', bio: '생명' }, TEAMS = ['phys', 'chem', 'bio'];
@@ -67,7 +67,7 @@ const act = async (f, msg) => {
 const loadMe = async () => { const r = await run(sb.from('profiles').select('*').eq('id', uid)); me = r[0] || null; };
 const load = async () => {
   const jobs = [
-    run(sb.from('posts').select('*,replies(count)').order('created_at', { ascending: false }).limit(500)),
+    run(sb.from('posts').select('*,replies!replies_post_id_fkey(count),reactions!reactions_post_id_fkey(kind,user_id)').order('created_at', { ascending: false }).limit(500)),
     run(sb.rpc('list_notices'))];
   if (isHead()) jobs.push(run(sb.from('profiles').select('*').order('created_at')));
   const [p, n, m] = await Promise.all(jobs);
@@ -98,13 +98,15 @@ const REACT = {
   angry: ['화남', FACE('#B3261E', '<path d="M6.500 8.500L11 11M19.500 8.500L15 11M8.500 19H17.500"/>')] };
 const KINDS = Object.keys(REACT);
 const reactBar = (c, my, t, all) => { const l = KINDS.filter((k) => all || c[k]); return l.map((k) => `<button class="rx" aria-pressed="${my === k}" aria-label="${REACT[k][0]}${c[k] ? ' ' + c[k] : ''}" data-react="${k}" data-t="${t}">${REACT[k][1]}${c[k] ? `<span>${c[k]}</span>` : ''}</button>`).join(''); };
-const replyReacts = (c) => { const n = {}; let my = null; (c.reactions || []).forEach((x) => { n[x.kind] = (n[x.kind] || 0) + 1; if (x.user_id === uid) my = x.kind; }); const open = st.pick === c.id; return `<div class="rxs">${reactBar(n, my, 'r' + c.id, open)}<button class="rx add" data-pick="${c.id}" aria-expanded="${open}" aria-label="공감">${open ? '<svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M7 7L19 19M19 7L7 19"/></svg>' : '<svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11.500" cy="14.500" r="9"/><path d="M8.500 12V13.500M14.500 12V13.500M7.500 17Q11.500 21 15.500 17M22 2V9M18.500 5.500H25.500"/></svg>'}</button></div>`; };
+const tally = (c) => { const n = {}; let my = null; (c.reactions || []).forEach((x) => { n[x.kind] = (n[x.kind] || 0) + 1; if (x.user_id === uid) my = x.kind; }); return [n, my]; };
+const minis = (n) => { const l = KINDS.filter((k) => n && n[k]), t = l.reduce((a, k) => a + n[k], 0); return t ? `<span class="mini">${l.map((k) => REACT[k][1]).join('')}</span>${t}` : ''; };
+const replyReacts = (c) => { const [n, my] = tally(c); const open = st.pick === c.id; return `<div class="rxs">${reactBar(n, my, 'r' + c.id, open)}<button class="rx add" data-pick="${c.id}" aria-expanded="${open}" aria-label="공감">${open ? '<svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M7 7L19 19M19 7L7 19"/></svg>' : '<svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11.500" cy="14.500" r="9"/><path d="M8.500 12V13.500M14.500 12V13.500M7.500 17Q11.500 21 15.500 17M22 2V9M18.500 5.500H25.500"/></svg>'}</button></div>`; };
 const card = (p, sm) => {
   const a = p.a && post(p.a), b = p.b && post(p.b);
-  return `<button class="item${sm ? ' sm' : ''}" data-post="${p.id}">${a && b ? `<span class="pair"><i style="font-style:normal">${icon(a.team, 22)}<span>${esc(a.title)}</span></i><i style="font-style:normal">${icon(b.team, 22)}<span>${esc(b.title)}</span></i></span><svg class="joinv full" style="margin:0 0 12px" viewBox="0 0 342 64" aria-hidden="true"><path d="M0 0H58L171 38L284 0H342L171 64Z" fill="#1450E0"/></svg>` : ''}<b>${esc(p.title)}</b><span class="meta">${icon(p.team)}<span>${by(p, p.room)}</span><span class="n">${BUBBLE}${p.count}</span></span></button>`;
+  return `<button class="item${sm ? ' sm' : ''}" data-post="${p.id}">${a && b ? `<span class="pair"><i style="font-style:normal">${icon(a.team, 22)}<span>${esc(a.title)}</span></i><i style="font-style:normal">${icon(b.team, 22)}<span>${esc(b.title)}</span></i></span><svg class="joinv full" style="margin:0 0 12px" viewBox="0 0 342 64" aria-hidden="true"><path d="M0 0H58L171 38L284 0H342L171 64Z" fill="#1450E0"/></svg>` : ''}<b>${esc(p.title)}</b><span class="meta">${icon(p.team)}<span>${by(p, p.room)}</span><span class="n">${minis(tally(p)[0])}<i class="gap"></i>${BUBBLE}${p.count}</span></span></button>`;
 };
 const chip = (on, attr, label) => `<button class="chip" aria-pressed="${!!on}" ${attr}>${label}</button>`;
-const nstat = (n) => { const l = KINDS.filter((k) => n.reacts && n.reacts[k]), t = l.reduce((a, k) => a + n.reacts[k], 0); return `<span class="nstat">${t ? `<span class="mini">${l.map((k) => REACT[k][1]).join('')}</span>${t}` : ''}<span class="seen${n.done ? ' on' : ''}">${CHECK}${n.seen}</span></span>`; };
+const nstat = (n) => { return `<span class="nstat">${minis(n.reacts)}<span class="seen${n.done ? ' on' : ''}">${CHECK}${n.seen}</span></span>`; };
 const spaces = (cur) => `<div class="tabs lg" style="flex:none;padding:18px 24px 0">${[['team', '팀'], ['study', '스터디']].map(([k, n]) => `<button aria-pressed="${cur === k}" data-go="${k}">${n}</button>`).join('')}</div>`;
 const board = (all, r, s) => all.filter((p) => p.pinned).map((p) => `<button class="pin" data-post="${p.id}"><b>${esc(p.title)}</b><span>${by(p, r)}</span></button>`).join('') + `<div style="margin-top:18px">${all.filter((p) => !p.pinned).map((p) => card(p, 1)).join('') || (all.length ? '' : `<p class="empty">${canWrite(s) ? '첫 글을 남겨 보세요' : '아직 글이 없어요'}</p>`)}</div>`;
 const waiting = () => st.people.filter((p) => p.status === 'wait').length + st.people.filter((p) => p.study === 'ask').length;
@@ -129,7 +131,7 @@ const V = {
   post: () => {
     const p = post(st.cur); if (!p) return V.feed();
     const w = p.kind === 'idea' || inRoom(p.room) || (p.kind === 'study' && isTop());
-    return `<div class="screen"><div class="top">${BACK}${tools('post', p.author_id === uid)}</div><div class="scroll"><div class="who">${icon(p.team)}<span>${by(p, p.room)}, ${day(p.created_at)}${p.edited_at ? ', 수정됨' : ''}</span></div><h1 class="big" style="margin-top:14px">${esc(p.title)}</h1>${p.body ? `<p class="text" style="margin-top:16px">${rich(p.body)}</p>` : ''}${p.kind === 'idea' && ideas().length > 1 ? '<button data-go="join" style="margin-top:28px;width:100%;height:60px;padding:0 18px;border:2px solid #1450E0;color:#1450E0;font-size:17px;font-weight:var(--b);display:flex;align-items:center;justify-content:space-between">다른 아이디어와 잇기<svg width="34" height="26" viewBox="0 0 34 26" aria-hidden="true"><path d="M0 0H7L17 16L27 0H34L17 26Z" fill="#1450E0"/></svg></button>' : ''}<div style="margin-top:28px">${st.replies.map((c) => `<div class="reply"><div class="who">${icon(c.team, 20)}<span>${by(c, p.room)}</span>${c.author_id === uid || isHead() ? del('reply', c.id) : ''}</div><p>${esc(c.body)}</p>${replyReacts(c)}</div>`).join('')}</div></div>${w ? '<form class="say"><input id="say" aria-label="생각 보태기" placeholder="생각 보태기" maxlength="1000" autocomplete="off"><button aria-label="보내기"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M12 20V4M5 11L12 4L19 11"/></svg></button></form>' : ''}</div>`;
+    return `<div class="screen"><div class="top">${BACK}${tools('post', p.author_id === uid)}</div><div class="scroll"><div class="who">${icon(p.team)}<span>${by(p, p.room)}, ${day(p.created_at)}${p.edited_at ? ', 수정됨' : ''}</span></div><h1 class="big" style="margin-top:14px">${esc(p.title)}</h1>${p.body ? `<p class="text" style="margin-top:16px">${rich(p.body)}</p>` : ''}<div class="rxs big5">${reactBar(...tally(p), 'p' + p.id, true)}</div>${p.kind === 'idea' && ideas().length > 1 ? '<button data-go="join" class="joinbtn">다른 아이디어와 잇기<svg width="20" height="16" viewBox="0 0 34 26" aria-hidden="true"><path d="M0 0H8L17 15L26 0H34L17 26Z" fill="currentColor"/></svg></button>' : ''}<div style="margin-top:28px">${st.replies.map((c) => `<div class="reply"><div class="who">${icon(c.team, 20)}<span>${by(c, p.room)}</span>${c.author_id === uid || isHead() ? del('reply', c.id) : ''}</div><p>${esc(c.body)}</p>${replyReacts(c)}</div>`).join('')}</div></div>${w ? '<form class="say"><input id="say" aria-label="생각 보태기" placeholder="생각 보태기" maxlength="1000" autocomplete="off"><button aria-label="보내기"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M12 20V4M5 11L12 4L19 11"/></svg></button></form>' : ''}</div>`;
   },
   join: () => {
     const p = post(st.cur), o = st.other && post(st.other); if (!p) return V.feed();
@@ -272,7 +274,7 @@ root.addEventListener('click', (e) => {
   if (d.fmt) return fmt(d.fmt);
   if (d.photo) { st.cur = +d.photo; st.sure = ''; show('photo'); return reel(); }
   if (d.pick) { st.pick = st.pick === +d.pick ? null : +d.pick; return show('post', true); }
-  if (d.react) return act(async () => { const n = d.t[0] === 'n', id = +d.t.slice(1), off = b.getAttribute('aria-pressed') === 'true'; await run(sb.rpc('react', { p_notice: n ? id : null, p_reply: n ? null : id, p_kind: off ? null : d.react })); st.pick = null; if (n) { st.notices = await run(sb.rpc('list_notices')); show('one', true); } else { await loadReplies(st.cur); show('post', true); } });
+  if (d.react) return act(async () => { const n = d.t[0] === 'n', id = +d.t.slice(1), off = b.getAttribute('aria-pressed') === 'true'; if (d.t[0] === 'p') { await run(sb.rpc('react_post', { p_post: id, p_kind: off ? null : d.react })); const p = post(id); p.reactions = await run(sb.from('reactions').select('kind,user_id').eq('post_id', id)); return show('post', true); } await run(sb.rpc('react', { p_notice: n ? id : null, p_reply: n ? null : id, p_kind: off ? null : d.react })); st.pick = null; if (n) { st.notices = await run(sb.rpc('list_notices')); show('one', true); } else { await loadReplies(st.cur); show('post', true); } });
   if (d.tab) { st.tab = d.tab; return show('feed'); }
   if (d.month) { st.month = +d.month; st.room = ''; return show('study'); }
   if (d.room) { st.room = d.room; return show('study'); }
