@@ -6,7 +6,7 @@ const KAKAO = '8ecac223ed14c3716a765cd89010d16a';
 const REDIRECT = 'https://sen-v-2027.github.io/app/';
 const sb = supabase.createClient(URL_, KEY, { auth: { detectSessionInUrl: false, flowType: 'implicit' } });
 const root = document.getElementById('app'), toastEl = document.getElementById('toast');
-const T0 = Date.now(), VER = 9;
+const T0 = Date.now(), VER = 10;
 try { localStorage.removeItem('senv-look'); } catch (e) {}
 
 const N = { phys: '물리', chem: '화학', bio: '생명' }, TEAMS = ['phys', 'chem', 'bio'];
@@ -40,7 +40,8 @@ const BACK = '<button class="back" data-go="back" aria-label="뒤로"><svg width
 
 const missing = () => { const a = st.apply; return !a.name.trim() ? 'name' : !a.team ? 'team' : !a.gi ? 'gi' : ''; };
 const applyText = () => ({ name: '이름을 써 주세요', team: '팀을 골라 주세요', gi: '기수를 골라 주세요' }[missing()] || '가입 신청');
-const by = (x, room) => { const g = grade(x.gi); return `${N[x.team]}팀 ${x.gi}기` + (room && ['head', 'vice', 'lead'].includes(x.author_role) ? ', ' + ROLE[x.author_role] : room === 'g1' ? (g === 3 ? ', 3학년' : g === 2 ? ', 멘토' : '') : ''); };
+const nm = (x) => x.author_name ? `<i class="nm">${esc(x.author_name)}</i> ` : '';
+const by = (x, room) => { const g = grade(x.gi); return nm(x) + `${N[x.team]}팀 ${x.gi}기` + (room && ['head', 'vice', 'lead'].includes(x.author_role) ? ', ' + ROLE[x.author_role] : room === 'g1' ? (g === 3 ? ', 3학년' : g === 2 ? ', 멘토' : '') : ''); };
 const day = (iso) => { const d = new Date(Date.parse(iso) + 9 * 36e5); return `${d.getUTCMonth() + 1}월 ${d.getUTCDate()}일`; };
 const isHead = () => me && me.role === 'head';
 const canNotice = () => me && me.role !== 'member';
@@ -113,7 +114,7 @@ const V = {
     return `<div class="screen">${spaces('study')}<div class="zig"><svg viewBox="0 0 1000 200" preserveAspectRatio="none" aria-hidden="true"><path d="M70 0H130L300 142L470 0H530L700 142L870 0H930L700 200L500 28L300 200Z" fill="#D5DAE1"/></svg>${[3, 4, 5, 6, 7].map((m, i) => `<button class="${m % 2 ? 'up' : ''}" style="left:${i * 20}%" aria-pressed="${m === st.month}" data-month="${m}">${m}월</button>`).join('')}</div><div class="scroll" style="padding-top:20px"><h1 class="big">${r ? ROOM[r] + '<br>' : ''}${deep ? '심화' : '내신'} 스터디</h1><div class="chips" style="margin:16px 0 22px">${l.length > 1 ? l.map((k) => chip(k === r, `data-room="${k}"`, deep ? N[k] : ROOM[k])).join('') : ''}${ask}</div>${r ? board(all, r, 'study') : ''}</div>${nav('study')}</div>`;
   },
   notice: () => `<div class="screen"><div class="top"><span class="mark">${MARK}</span></div><div class="scroll">${st.notices.map((n) => `<button class="item" data-go="one:${n.id}"><span class="who" style="justify-content:space-between"><span>${day(n.created_at)}</span><span style="display:flex;align-items:center;gap:7px;font-weight:var(--b);color:${n.done ? '#1450E0' : '#5A6473'}">${CHECK}${n.seen}</span></span><b style="margin-top:8px">${esc(n.title)}</b></button>`).join('') || '<p class="empty">아직 공지가 없어요</p>'}</div>${nav('notice')}</div>`,
-  one: () => { const n = st.notices.find((x) => x.id === st.cur); if (!n) return V.notice(); return `<div class="screen"><div class="top">${BACK}${tools('notice', n.mine)}</div><div class="scroll"><div class="who">${day(n.created_at)}, ${ROLE[n.author_role] || ''}${n.edited_at ? ', 수정됨' : ''}</div><h1 class="big" style="margin-top:12px">${esc(n.title)}</h1><p class="text" style="margin-top:20px">${rich(n.body)}</p></div><button class="cta${n.done ? ' done' : ''}" data-do="check" aria-pressed="${n.done}">${CHECK}${n.done ? n.seen + '명이 확인했어요' : '확인'}</button></div>`; },
+  one: () => { const n = st.notices.find((x) => x.id === st.cur); if (!n) return V.notice(); return `<div class="screen"><div class="top">${BACK}${tools('notice', n.mine)}</div><div class="scroll"><div class="who"><span>${nm(n)}${ROLE[n.author_role] || ''}, ${day(n.created_at)}${n.edited_at ? ', 수정됨' : ''}</span></div><h1 class="big" style="margin-top:12px">${esc(n.title)}</h1><p class="text" style="margin-top:20px">${rich(n.body)}</p></div><button class="cta${n.done ? ' done' : ''}" data-do="check" aria-pressed="${n.done}">${CHECK}${n.done ? n.seen + '명이 확인했어요' : '확인'}</button></div>`; },
   post: () => {
     const p = post(st.cur); if (!p) return V.feed();
     const w = p.kind === 'idea' || inRoom(p.room) || (p.kind === 'study' && isTop());
