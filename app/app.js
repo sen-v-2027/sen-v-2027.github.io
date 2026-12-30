@@ -6,7 +6,7 @@ const KAKAO = '8ecac223ed14c3716a765cd89010d16a';
 const REDIRECT = 'https://sen-v-2027.github.io/app/';
 const sb = supabase.createClient(URL_, KEY, { auth: { detectSessionInUrl: false, flowType: 'implicit' } });
 const root = document.getElementById('app'), toastEl = document.getElementById('toast');
-const T0 = Date.now();
+const T0 = Date.now(), VER = 6;
 try { localStorage.removeItem('senv-look'); } catch (e) {}
 
 const N = { phys: '물리', chem: '화학', bio: '생명' }, TEAMS = ['phys', 'chem', 'bio'];
@@ -32,7 +32,7 @@ const BUBBLE = '<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stro
 const CHECK = '<svg width="20" height="16" viewBox="0 0 34 26" aria-hidden="true"><path d="M0 0H8L17 15L26 0H34L17 26Z" fill="currentColor"/></svg>';
 const BACK = '<button class="back" data-go="back" aria-label="뒤로"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M15 4L7 12L15 20"/></svg></button>';
 
-const by = (x, room) => { const g = grade(x.gi); return `${N[x.team]}팀 ${x.gi}기` + (room && ['head', 'vice'].includes(x.author_role) ? ', ' + ROLE[x.author_role] : room === 'g1' ? (g === 3 ? ', 3학년' : g === 2 ? ', 멘토' : '') : ''); };
+const by = (x, room) => { const g = grade(x.gi); return `${N[x.team]}팀 ${x.gi}기` + (room && ['head', 'vice', 'lead'].includes(x.author_role) ? ', ' + ROLE[x.author_role] : room === 'g1' ? (g === 3 ? ', 3학년' : g === 2 ? ', 멘토' : '') : ''); };
 const day = (iso) => { const d = new Date(Date.parse(iso) + 9 * 36e5); return `${d.getUTCMonth() + 1}월 ${d.getUTCDate()}일`; };
 const isHead = () => me && me.role === 'head';
 const canNotice = () => me && me.role !== 'member';
@@ -43,7 +43,7 @@ const room = () => { const l = rooms(); return l.includes(st.room) ? st.room : (
 const troom = () => st.troom || me.team;
 const studyPosts = (r) => st.posts.filter((p) => p.kind === 'study' && p.room === r && p.month === st.month);
 const teamPosts = (r) => st.posts.filter((p) => p.kind === 'team' && p.room === r);
-const canWrite = (s) => s === 'notice' ? canNotice() : s === 'study' ? isTop() && !!room() : s === 'team' ? troom() === me.team : true;
+const canWrite = (s) => s === 'notice' ? canNotice() : s === 'study' ? !!room() && (isTop() || (me.role === 'lead' && me.team === room())) : s === 'team' ? troom() === me.team : true;
 const post = (id) => st.posts.find((p) => p.id === id);
 const ideas = () => st.posts.filter((p) => p.kind === 'idea');
 
@@ -234,6 +234,13 @@ root.addEventListener('drop', (e) => { if (e.target.closest && e.target.closest(
 root.addEventListener('input', (e) => { if (e.target.id === 'body' && !e.target.textContent && e.target.querySelectorAll('br').length < 2) e.target.innerHTML = ''; if (e.target.id === 'name') { st.apply.name = e.target.value; const a = st.apply; root.querySelector('.cta').disabled = !(a.name.trim() && a.team && a.gi); } });
 root.addEventListener('submit', (e) => { e.preventDefault(); const i = root.querySelector('#say'), body = i.value.trim(); if (!body) return; act(async () => { await run(sb.from('replies').insert({ post_id: st.cur, body })); await loadReplies(st.cur); post(st.cur).count = st.replies.length; show('post'); const s = root.querySelector('.scroll'); s.scrollTop = s.scrollHeight; }); });
 addEventListener('popstate', () => { deep = false; if (!me || me.status !== 'in' || st.screen === 'home') return; goBack(); });
+const update = async () => { try {
+  const v = (await (await fetch('version.json?' + Date.now(), { cache: 'no-store' })).json()).v;
+  if (v > VER && !['write', 'join', 'apply'].includes(st.screen) && !(root.querySelector('#say') || {}).value && sessionStorage.getItem('senv-ver') !== String(v)) { sessionStorage.setItem('senv-ver', v); location.reload(); }
+} catch (e) {} };
+if (!location.search) update();
+setInterval(() => { if (!document.hidden) update(); }, 3e5);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) update(); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && me && me.status === 'in') refresh(); });
 
 (async () => {
