@@ -6,7 +6,7 @@ const KAKAO = '8ecac223ed14c3716a765cd89010d16a';
 const REDIRECT = 'https://sen-v-2027.github.io/app/';
 const sb = supabase.createClient(URL_, KEY, { auth: { detectSessionInUrl: false, flowType: 'implicit' } });
 const root = document.getElementById('app'), toastEl = document.getElementById('toast');
-const T0 = Date.now(), VER = 8;
+const T0 = Date.now(), VER = 9;
 try { localStorage.removeItem('senv-look'); } catch (e) {}
 
 const N = { phys: '물리', chem: '화학', bio: '생명' }, TEAMS = ['phys', 'chem', 'bio'];
@@ -38,6 +38,8 @@ const BUBBLE = '<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stro
 const CHECK = '<svg width="20" height="16" viewBox="0 0 34 26" aria-hidden="true"><path d="M0 0H8L17 15L26 0H34L17 26Z" fill="currentColor"/></svg>';
 const BACK = '<button class="back" data-go="back" aria-label="뒤로"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M15 4L7 12L15 20"/></svg></button>';
 
+const missing = () => { const a = st.apply; return !a.name.trim() ? 'name' : !a.team ? 'team' : !a.gi ? 'gi' : ''; };
+const applyText = () => ({ name: '이름을 써 주세요', team: '팀을 골라 주세요', gi: '기수를 골라 주세요' }[missing()] || '가입 신청');
 const by = (x, room) => { const g = grade(x.gi); return `${N[x.team]}팀 ${x.gi}기` + (room && ['head', 'vice', 'lead'].includes(x.author_role) ? ', ' + ROLE[x.author_role] : room === 'g1' ? (g === 3 ? ', 3학년' : g === 2 ? ', 멘토' : '') : ''); };
 const day = (iso) => { const d = new Date(Date.parse(iso) + 9 * 36e5); return `${d.getUTCMonth() + 1}월 ${d.getUTCDate()}일`; };
 const isHead = () => me && me.role === 'head';
@@ -97,7 +99,7 @@ const waiting = () => st.people.filter((p) => p.status === 'wait').length + st.p
 
 const V = {
   login: () => `<div class="login"><svg class="v" viewBox="0 0 390 560" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0H76L195 344L314 0H390L195 548Z" fill="#1450E0"/></svg>${SEN}<h1 lang="en">Integrate.<br>Innovate.<br>Impart.</h1><button class="kakao" data-do="login"><svg width="20" height="19" viewBox="0 0 20 19" aria-hidden="true"><path d="M10 0C4.5 0 0 3.5 0 7.8c0 2.8 1.900 5.200 4.700 6.600l-1 3.700c-.1.4.3.7.6.5l4.400-2.900c.4 0 .9.1 1.300.1 5.500 0 10-3.500 10-8S15.500 0 10 0z" fill="#000"/></svg>카카오 로그인</button></div>`,
-  apply: () => { const a = st.apply; return `<div class="screen"><div class="top"><button class="back" data-do="logout" aria-label="뒤로">${BACK.match(/<svg.*<\/svg>/)[0]}</button></div><div class="scroll" style="display:flex;flex-direction:column;gap:40px;padding-top:20px"><input class="name" id="name" aria-label="이름" placeholder="이름" maxlength="20" autocomplete="name" value="${esc(a.name)}"><div class="grid3" role="group" aria-label="팀">${TEAMS.map((t) => `<button class="pick tall" aria-pressed="${a.team === t}" data-team="${t}">${icon(t, 38)}<span>${N[t]}팀</span></button>`).join('')}</div><div class="grid3" role="group" aria-label="기수">${[3, 2, 1].map((g) => `<button class="pick" aria-pressed="${a.gi === giOf(g)}" data-gi="${giOf(g)}">${giOf(g)}기</button>`).join('')}</div></div><button class="cta" data-do="apply"${a.name.trim() && a.team && a.gi ? '' : ' disabled'}>가입 신청</button></div>`; },
+  apply: () => { const a = st.apply; return `<div class="screen"><div class="top"><button class="back" data-do="logout" aria-label="뒤로">${BACK.match(/<svg.*<\/svg>/)[0]}</button></div><div class="scroll" style="display:flex;flex-direction:column;gap:40px;padding-top:20px"><input class="name" id="name" aria-label="이름" placeholder="이름을 써 주세요" maxlength="20" autocomplete="name" value="${esc(a.name)}"><div class="grid3" role="group" aria-label="팀">${TEAMS.map((t) => `<button class="pick tall" aria-pressed="${a.team === t}" data-team="${t}">${icon(t, 38)}<span>${N[t]}팀</span></button>`).join('')}</div><div class="grid3" role="group" aria-label="기수">${[3, 2, 1].map((g) => `<button class="pick" aria-pressed="${a.gi === giOf(g)}" data-gi="${giOf(g)}">${giOf(g)}기</button>`).join('')}</div></div><button class="cta${missing() ? ' off' : ''}" data-do="apply">${applyText()}</button></div>`; },
   wait: () => `<div class="screen"><div class="top"><span class="mark">${MARK}</span></div><div class="scroll"><svg class="waitv" viewBox="0 0 342 250" style="display:block;width:100%;max-height:38vh;margin-top:32px" aria-hidden="true"><path d="M0 0H72L171 142L171 246Z" fill="#1450E0"/><path class="r" d="M342 0H270L171 142L171 246Z"/></svg><h1 class="big" style="margin-top:40px">동장의 승인을<br>기다리고 있어요</h1><div class="who" style="margin-top:18px;font-size:17px">${icon(me.team, 26)}<span>${esc(me.name)}, ${by(me)}</span></div></div><div style="padding:0 24px 28px;display:flex;gap:24px"><button class="link" data-do="reapply">다시 쓰기</button><button class="link" data-do="logout">로그아웃</button></div></div>`,
   home: () => {
     const n = st.notices[0], r = room(), i = ideas()[0], s = [...teamPosts(me.team), ...(r ? studyPosts(r) : [])].sort((a, b) => a.created_at < b.created_at ? 1 : -1)[0], sp = s && s.kind === 'study';
@@ -193,7 +195,7 @@ const logout = async () => { await sb.auth.signOut({ scope: 'local' }); me = nul
 const DO = {
   edit: () => { const n = st.screen === 'one', x = n ? st.notices.find((y) => y.id === st.cur) : post(st.cur); if (!x) return; st.edit = { kind: n ? 'notice' : x.kind, id: x.id }; st.back = st.screen; st.sure = ''; st.pin = !!x.pinned; st.dTitle = x.title; st.dBody = x.body; show('write'); },
   login: () => act(login), logout: () => act(logout),
-  apply: () => act(async () => { const a = st.apply; await run(sb.rpc('apply_member', { p_name: a.name.trim(), p_team: a.team, p_gi: a.gi })); await enter(); }),
+  apply: () => { const m = missing(); if (m) { const el = m === 'name' ? root.querySelector('#name') : root.querySelector(`[data-${m}]`).parentNode; el.classList.remove('need'); void el.offsetWidth; el.classList.add('need'); if (m === 'name') el.focus(); return; } act(async () => { const a = st.apply; await run(sb.rpc('apply_member', { p_name: a.name.trim(), p_team: a.team, p_gi: a.gi })); await enter(); }); },
   reapply: () => { st.apply = { name: me.name, team: me.team, gi: me.gi }; show('apply'); },
   leave: () => { if (st.sure !== 'leave') { st.sure = 'leave'; return show('me'); } act(async () => { await run(sb.rpc('leave_club')); await logout(); }); },
   ask: () => act(async () => { await run(sb.rpc('ask_study', { p_on: me.study === 'none' })); await loadMe(); show('study', true); }),
@@ -256,7 +258,7 @@ root.addEventListener('mousedown', (e) => { if (e.target.closest('[data-fmt]')) 
 root.addEventListener('beforeinput', (e) => { if (e.target.id === 'body' && e.inputType === 'insertParagraph' && !e.isComposing) { e.preventDefault(); document.execCommand('insertLineBreak'); } });
 root.addEventListener('paste', (e) => { if (!e.target.closest || !e.target.closest('#body')) return; e.preventDefault(); e.clipboardData.getData('text/plain').replace(MK, '').split(/\r?\n/).forEach((t, i) => { if (i) document.execCommand('insertLineBreak'); if (t) document.execCommand('insertText', false, t); }); });
 root.addEventListener('drop', (e) => { if (e.target.closest && e.target.closest('#body')) e.preventDefault(); });
-root.addEventListener('input', (e) => { if (e.target.id === 'body' && !e.target.textContent && e.target.querySelectorAll('br').length < 2) e.target.innerHTML = ''; if (e.target.id === 'name') { st.apply.name = e.target.value; const a = st.apply; root.querySelector('.cta').disabled = !(a.name.trim() && a.team && a.gi); } });
+root.addEventListener('input', (e) => { if (e.target.id === 'body' && !e.target.textContent && e.target.querySelectorAll('br').length < 2) e.target.innerHTML = ''; if (e.target.id === 'name') { st.apply.name = e.target.value; const c = root.querySelector('.cta'); c.classList.toggle('off', !!missing()); c.textContent = applyText(); } });
 root.addEventListener('submit', (e) => { e.preventDefault(); const i = root.querySelector('#say'), body = i.value.trim(); if (!body) return; act(async () => { await run(sb.from('replies').insert({ post_id: st.cur, body })); await loadReplies(st.cur); post(st.cur).count = st.replies.length; show('post'); const s = root.querySelector('.scroll'); s.scrollTop = s.scrollHeight; }); });
 addEventListener('popstate', () => { deep = false; if (st.open) return curtain(0); if (!me || me.status !== 'in' || st.screen === 'home') return; goBack(); });
 const update = async () => { try {

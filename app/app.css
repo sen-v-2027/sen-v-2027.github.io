@@ -35,7 +35,7 @@ h1,p{margin:0}
 .nav nav button[aria-current=page]{color:#14181F}
 .nav .plus{width:76px;height:70px;background:#1450E0;color:#fff;display:flex;align-items:center;justify-content:center}
 .cta{flex:none;width:100%;min-height:68px;padding-bottom:env(safe-area-inset-bottom);background:#1450E0;color:#fff;font-size:18px;font-weight:var(--b);display:flex;align-items:center;justify-content:center;gap:10px}
-.cta:disabled,.cta.done{background:#E3E7EC;color:#5A6473}
+.cta:disabled,.cta.off,.cta.done{background:#E3E7EC;color:#5A6473}
 .cta.done{color:#1450E0}
 .chips{display:flex;flex-wrap:wrap;gap:10px}
 .chip{min-height:44px;padding:0 18px;font-size:16px;font-weight:var(--b);box-shadow:inset 0 0 0 2px #D5DAE1;display:flex;align-items:center;justify-content:center;gap:7px;text-align:center}
@@ -150,3 +150,7 @@ textarea{caret-color:#1450E0}
 .zz b{display:block;font-size:18px}
 .mebtn{opacity:calc(1 - var(--p,0)*3);transition:opacity .3s}
 @media (prefers-reduced-motion:reduce){.panel,.panel *{transition:none!important}}
+.name::placeholder{font-size:26px;font-weight:600;color:#6A7382}
+.name:placeholder-shown{border-color:#1450E0;border-bottom-width:3px}
+.need{animation:need .4s}
+@keyframes need{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
