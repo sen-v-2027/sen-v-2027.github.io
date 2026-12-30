@@ -16,7 +16,7 @@ const kst = () => new Date(Date.now() + 9 * 36e5);
 const schoolYear = () => { const d = kst(); return Math.max(2027, d.getUTCFullYear() - (d.getUTCMonth() < 2 ? 1 : 0)); };
 const grade = (gi) => schoolYear() - 2008 - gi;
 const giOf = (g) => schoolYear() - 2008 - g;
-const st = { screen: 'load', tab: 'all', month: Math.min(7, Math.max(3, kst().getUTCMonth() + 1)), room: '', posts: [], notices: [], replies: [], people: [], adminTab: 'wait', sure: '', back: 'home', apply: { name: '', team: '', gi: 0 } };
+const st = { screen: 'load', tab: 'all', space: 'team', troom: '', month: Math.min(7, Math.max(3, kst().getUTCMonth() + 1)), room: '', posts: [], notices: [], replies: [], people: [], adminTab: 'wait', sure: '', back: 'home', apply: { name: '', team: '', gi: 0 } };
 let me = null, uid = null, busy = false, deep = false;
 
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -32,13 +32,18 @@ const BUBBLE = '<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stro
 const CHECK = '<svg width="20" height="16" viewBox="0 0 34 26" aria-hidden="true"><path d="M0 0H8L17 15L26 0H34L17 26Z" fill="currentColor"/></svg>';
 const BACK = '<button class="back" data-go="back" aria-label="뒤로"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M15 4L7 12L15 20"/></svg></button>';
 
-const by = (x, room) => { const g = grade(x.gi); return `${N[x.team]}팀 ${x.gi}기` + (room === 'g1' ? (g === 3 ? ', 3학년' : g === 2 ? ', 멘토' : '') : ''); };
+const by = (x, room) => { const g = grade(x.gi); return `${N[x.team]}팀 ${x.gi}기` + (room && ['head', 'vice'].includes(x.author_role) ? ', ' + ROLE[x.author_role] : room === 'g1' ? (g === 3 ? ', 3학년' : g === 2 ? ', 멘토' : '') : ''); };
 const day = (iso) => { const d = new Date(Date.parse(iso) + 9 * 36e5); return `${d.getUTCMonth() + 1}월 ${d.getUTCDate()}일`; };
 const isHead = () => me && me.role === 'head';
 const canNotice = () => me && me.role !== 'member';
+const isTop = () => !!me && (me.role === 'head' || me.role === 'vice');
 const inRoom = (r) => !!me && (me.team === r || (r === 'g1' && (grade(me.gi) === 1 || me.study === 'in')) || (r === 'g2' && grade(me.gi) === 2));
-const rooms = () => st.month % 2 ? [me.team, ...TEAMS.filter((t) => t !== me.team)] : ['g2', 'g1'].filter((r) => inRoom(r) || isHead());
+const rooms = () => st.month % 2 ? [me.team, ...TEAMS.filter((t) => t !== me.team)] : ['g2', 'g1'].filter((r) => inRoom(r) || isTop());
 const room = () => { const l = rooms(); return l.includes(st.room) ? st.room : (l.find(inRoom) || l[0]); };
+const troom = () => st.troom || me.team;
+const studyPosts = (r) => st.posts.filter((p) => p.kind === 'study' && p.room === r && p.month === st.month);
+const teamPosts = (r) => st.posts.filter((p) => p.kind === 'team' && p.room === r);
+const canWrite = (s) => s === 'notice' ? canNotice() : s === 'study' ? isTop() && !!room() : s === 'team' ? troom() === me.team : true;
 const post = (id) => st.posts.find((p) => p.id === id);
 const ideas = () => st.posts.filter((p) => p.kind === 'idea');
 
@@ -62,7 +67,7 @@ const load = async () => {
 };
 const loadReplies = async (id) => { st.replies = await run(sb.from('replies').select('*').eq('post_id', id).order('created_at')); };
 
-const nav = (cur) => `<div class="nav"><nav aria-label="메뉴">${[['home', '홈'], ['feed', '아이디어'], ['study', '스터디'], ['notice', '공지']].map(([k, n]) => `<button data-go="${k}"${cur === k ? ' aria-current="page"' : ''}>${n}</button>`).join('')}</nav>${(cur === 'notice' && !canNotice()) || (cur === 'study' && !(room() && inRoom(room()))) ? '' : '<button class="plus" data-go="write" aria-label="쓰기"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="3.2" aria-hidden="true"><path d="M14 3V25M3 14H25"/></svg></button>'}</div>`;
+const nav = (cur) => `<div class="nav"><nav aria-label="메뉴">${[['home', '홈'], ['feed', '아이디어'], ['team', '팀'], ['notice', '공지']].map(([k, n]) => `<button data-go="${k === 'team' ? st.space : k}"${cur === k || (k === 'team' && cur === 'study') ? ' aria-current="page"' : ''}>${n}</button>`).join('')}</nav>${!canWrite(cur) ? '' : '<button class="plus" data-go="write" aria-label="쓰기"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="3.2" aria-hidden="true"><path d="M14 3V25M3 14H25"/></svg></button>'}</div>`;
 const B0 = '\uE000', B1 = '\uE001', L0 = '\uE002', L1 = '\uE003', MK = /[\uE000-\uE003]/g;
 const rich = (t) => { let b = false, l = false; return String(t || '').split(/([\uE000-\uE003])/).map((x) => { if (x === B0) b = true; else if (x === B1) b = false; else if (x === L0) l = true; else if (x === L1) l = false; else if (x) { let h = esc(x); if (l) h = `<font size="5">${h}</font>`; return b ? `<b>${h}</b>` : h; } return ''; }).join(''); };
 const unrich = (el) => {
@@ -80,6 +85,8 @@ const card = (p, sm) => {
   return `<button class="item${sm ? ' sm' : ''}" data-post="${p.id}">${a && b ? `<span class="pair"><i style="font-style:normal">${icon(a.team, 22)}<span>${esc(a.title)}</span></i><i style="font-style:normal">${icon(b.team, 22)}<span>${esc(b.title)}</span></i></span><svg class="joinv full" style="margin:0 0 12px" viewBox="0 0 342 64" aria-hidden="true"><path d="M0 0H58L171 38L284 0H342L171 64Z" fill="#1450E0"/></svg>` : ''}<b>${esc(p.title)}</b><span class="meta">${icon(p.team)}<span>${by(p, p.room)}</span><span class="n">${BUBBLE}${p.count}</span></span></button>`;
 };
 const chip = (on, attr, label) => `<button class="chip" aria-pressed="${!!on}" ${attr}>${label}</button>`;
+const spaces = (cur) => `<div class="tabs lg" style="flex:none;padding:18px 24px 0">${[['team', '팀'], ['study', '스터디']].map(([k, n]) => `<button aria-pressed="${cur === k}" data-go="${k}">${n}</button>`).join('')}</div>`;
+const board = (all, r, s) => all.filter((p) => p.pinned).map((p) => `<button class="pin" data-post="${p.id}"><b>${esc(p.title)}</b><span>${by(p, r)}</span></button>`).join('') + `<div style="margin-top:18px">${all.filter((p) => !p.pinned).map((p) => card(p, 1)).join('') || (all.length ? '' : `<p class="empty">${canWrite(s) ? '첫 글을 남겨 보세요' : '아직 글이 없어요'}</p>`)}</div>`;
 const waiting = () => st.people.filter((p) => p.status === 'wait').length + st.people.filter((p) => p.study === 'ask').length;
 
 const V = {
@@ -87,20 +94,21 @@ const V = {
   apply: () => { const a = st.apply; return `<div class="screen"><div class="top"><button class="back" data-do="logout" aria-label="뒤로">${BACK.match(/<svg.*<\/svg>/)[0]}</button></div><div class="scroll" style="display:flex;flex-direction:column;gap:40px;padding-top:20px"><input class="name" id="name" aria-label="이름" placeholder="이름" maxlength="20" autocomplete="name" value="${esc(a.name)}"><div class="grid3" role="group" aria-label="팀">${TEAMS.map((t) => `<button class="pick tall" aria-pressed="${a.team === t}" data-team="${t}">${icon(t, 38)}<span>${N[t]}팀</span></button>`).join('')}</div><div class="grid3" role="group" aria-label="기수">${[3, 2, 1].map((g) => `<button class="pick" aria-pressed="${a.gi === giOf(g)}" data-gi="${giOf(g)}">${giOf(g)}기</button>`).join('')}</div></div><button class="cta" data-do="apply"${a.name.trim() && a.team && a.gi ? '' : ' disabled'}>가입 신청</button></div>`; },
   wait: () => `<div class="screen"><div class="top"><span class="mark">${MARK}</span></div><div class="scroll"><svg class="waitv" viewBox="0 0 342 250" style="display:block;width:100%;max-height:38vh;margin-top:32px" aria-hidden="true"><path d="M0 0H72L171 142L171 246Z" fill="#1450E0"/><path class="r" d="M342 0H270L171 142L171 246Z"/></svg><h1 class="big" style="margin-top:40px">동장의 승인을<br>기다리고 있어요</h1><div class="who" style="margin-top:18px;font-size:17px">${icon(me.team, 26)}<span>${esc(me.name)}, ${by(me)}</span></div></div><div style="padding:0 24px 28px;display:flex;gap:24px"><button class="link" data-do="reapply">다시 쓰기</button><button class="link" data-do="logout">로그아웃</button></div></div>`,
   home: () => {
-    const n = st.notices[0], r = room(), sp = r ? st.posts.filter((p) => p.room === r && p.month === st.month) : [], s = sp.find((p) => p.pinned) || sp[0], i = ideas()[0];
-    return `<div class="home"><div class="rows"><button data-go="${n ? 'one:' + n.id : 'notice'}"><small${n && !n.done ? ' class="new"' : ''}>공지</small><span>${n ? esc(n.title) : '아직 공지가 없어요'}</span></button><button data-go="study"><small>${r ? `${ROOM[r]} ${st.month % 2 ? '심화' : '내신'} 스터디` : '스터디'}</small><span>${s ? esc(s.title) : '첫 글을 남겨 보세요'}</span></button><button ${i ? `data-post="${i.id}"` : 'data-go="feed"'}><small>아이디어</small><span>${i ? esc(i.title) : '첫 아이디어를 남겨 보세요'}</span></button></div>${nav('home')}</div><div class="panel${st.drop ? ' load' : ''}" role="img" aria-label="SEN-V">${EMB}</div><button class="mebtn" data-go="me" aria-label="내 정보${isHead() && waiting() ? ', 새 신청 ' + waiting() + '개' : ''}"><svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="13" cy="8.500" r="4.500"/><path d="M4 23C4 17.500 8 15.500 13 15.500S22 17.500 22 23"/></svg>${isHead() && waiting() ? '<i class="dot"></i>' : ''}</button>`;
+    const n = st.notices[0], r = room(), i = ideas()[0], s = [...teamPosts(me.team), ...(r ? studyPosts(r) : [])].sort((a, b) => a.created_at < b.created_at ? 1 : -1)[0], sp = s && s.kind === 'study';
+    return `<div class="home"><div class="rows"><button data-go="${n ? 'one:' + n.id : 'notice'}"><small${n && !n.done ? ' class="new"' : ''}>공지</small><span>${n ? esc(n.title) : '아직 공지가 없어요'}</span></button><button data-go="${sp ? 'study' : 'team'}"><small>${sp ? `${ROOM[r]} ${st.month % 2 ? '심화' : '내신'} 스터디` : ROOM[me.team]}</small><span>${s ? esc(s.title) : '첫 글을 남겨 보세요'}</span></button><button ${i ? `data-post="${i.id}"` : 'data-go="feed"'}><small>아이디어</small><span>${i ? esc(i.title) : '첫 아이디어를 남겨 보세요'}</span></button></div>${nav('home')}</div><div class="panel${st.drop ? ' load' : ''}" role="img" aria-label="SEN-V">${EMB}</div><button class="mebtn" data-go="me" aria-label="내 정보${isHead() && waiting() ? ', 새 신청 ' + waiting() + '개' : ''}"><svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="13" cy="8.500" r="4.500"/><path d="M4 23C4 17.500 8 15.500 13 15.500S22 17.500 22 23"/></svg>${isHead() && waiting() ? '<i class="dot"></i>' : ''}</button>`;
   },
   feed: () => { const l = ideas().filter((p) => st.tab === 'all' || p.team === st.tab); return `<div class="screen"><div class="top"><span class="mark">${MARK}</span></div><div class="tabs" style="padding:0 24px 8px">${[['all', '전체'], ...TEAMS.map((t) => [t, N[t]])].map(([k, n]) => `<button aria-pressed="${st.tab === k}" data-tab="${k}">${n}</button>`).join('')}</div><div class="scroll" style="padding-top:0">${l.map((p) => card(p)).join('') || '<p class="empty">첫 아이디어를 남겨 보세요</p>'}</div>${nav('feed')}</div>`; },
+  team: () => { const r = troom(); return `<div class="screen">${spaces('team')}<div class="scroll" style="padding-top:22px"><div style="display:flex;align-items:center;gap:12px">${icon(r, 40)}<h1 class="big">${ROOM[r]}</h1></div><div class="chips" style="margin:18px 0 22px">${[me.team, ...TEAMS.filter((t) => t !== me.team)].map((k) => chip(k === r, `data-troom="${k}"`, N[k])).join('')}</div>${board(teamPosts(r), r, 'team')}</div>${nav('team')}</div>`; },
   study: () => {
-    const l = rooms(), r = room(), g = grade(me.gi), deep = st.month % 2, all = r ? st.posts.filter((p) => p.room === r && p.month === st.month) : [];
+    const l = rooms(), r = room(), g = grade(me.gi), deep = st.month % 2, all = r ? studyPosts(r) : [];
     const ask = !deep && g >= 2 && me.study !== 'in' ? `<button class="chip ${me.study === 'ask' ? 'wait' : 'blue'}" data-do="ask">${me.study === 'ask' ? '승인 기다리는 중' : g === 2 ? '1학년 멘토 신청' : '1학년 스터디 참여 신청'}</button>` : '';
-    return `<div class="screen"><div class="zig"><svg viewBox="0 0 1000 200" preserveAspectRatio="none" aria-hidden="true"><path d="M70 0H130L300 142L470 0H530L700 142L870 0H930L700 200L500 28L300 200Z" fill="#D5DAE1"/></svg>${[3, 4, 5, 6, 7].map((m, i) => `<button class="${m % 2 ? 'up' : ''}" style="left:${i * 20}%" aria-pressed="${m === st.month}" data-month="${m}">${m}월</button>`).join('')}</div><div class="scroll" style="padding-top:20px"><h1 class="big">${r ? ROOM[r] + '<br>' : ''}${deep ? '심화' : '내신'} 스터디</h1><div class="chips" style="margin:16px 0 22px">${l.length > 1 ? l.map((k) => chip(k === r, `data-room="${k}"`, deep ? N[k] : ROOM[k])).join('') : ''}${ask}</div>${r ? all.filter((p) => p.pinned).map((p) => `<button class="pin" data-post="${p.id}"><b>${esc(p.title)}</b><span>${by(p, r)}</span></button>`).join('') + `<div style="margin-top:18px">${all.filter((p) => !p.pinned).map((p) => card(p, 1)).join('') || (all.length ? '' : `<p class="empty">${inRoom(r) ? '첫 글을 남겨 보세요' : '아직 글이 없어요'}</p>`)}</div>` : ''}</div>${nav('study')}</div>`;
+    return `<div class="screen">${spaces('study')}<div class="zig"><svg viewBox="0 0 1000 200" preserveAspectRatio="none" aria-hidden="true"><path d="M70 0H130L300 142L470 0H530L700 142L870 0H930L700 200L500 28L300 200Z" fill="#D5DAE1"/></svg>${[3, 4, 5, 6, 7].map((m, i) => `<button class="${m % 2 ? 'up' : ''}" style="left:${i * 20}%" aria-pressed="${m === st.month}" data-month="${m}">${m}월</button>`).join('')}</div><div class="scroll" style="padding-top:20px"><h1 class="big">${r ? ROOM[r] + '<br>' : ''}${deep ? '심화' : '내신'} 스터디</h1><div class="chips" style="margin:16px 0 22px">${l.length > 1 ? l.map((k) => chip(k === r, `data-room="${k}"`, deep ? N[k] : ROOM[k])).join('') : ''}${ask}</div>${r ? board(all, r, 'study') : ''}</div>${nav('study')}</div>`;
   },
   notice: () => `<div class="screen"><div class="top"><span class="mark">${MARK}</span></div><div class="scroll">${st.notices.map((n) => `<button class="item" data-go="one:${n.id}"><span class="who" style="justify-content:space-between"><span>${day(n.created_at)}</span><span style="display:flex;align-items:center;gap:7px;font-weight:var(--b);color:${n.done ? '#1450E0' : '#5A6473'}">${CHECK}${n.seen}</span></span><b style="margin-top:8px">${esc(n.title)}</b></button>`).join('') || '<p class="empty">아직 공지가 없어요</p>'}</div>${nav('notice')}</div>`,
   one: () => { const n = st.notices.find((x) => x.id === st.cur); if (!n) return V.notice(); return `<div class="screen"><div class="top">${BACK}${isHead() ? del('notice') : ''}</div><div class="scroll"><div class="who">${day(n.created_at)}, ${ROLE[n.author_role] || ''}</div><h1 class="big" style="margin-top:12px">${esc(n.title)}</h1><p class="text" style="margin-top:20px">${rich(n.body)}</p></div><button class="cta${n.done ? ' done' : ''}" data-do="check" aria-pressed="${n.done}">${CHECK}${n.done ? n.seen + '명이 확인했어요' : '확인'}</button></div>`; },
   post: () => {
     const p = post(st.cur); if (!p) return V.feed();
-    const w = p.kind === 'idea' || inRoom(p.room);
+    const w = p.kind === 'idea' || inRoom(p.room) || (p.kind === 'study' && isTop());
     return `<div class="screen"><div class="top">${BACK}${p.author_id === uid || isHead() ? del('post') : ''}</div><div class="scroll"><div class="who">${icon(p.team)}<span>${by(p, p.room)}, ${day(p.created_at)}</span></div><h1 class="big" style="margin-top:14px">${esc(p.title)}</h1>${p.body ? `<p class="text" style="margin-top:16px">${rich(p.body)}</p>` : ''}${p.kind === 'idea' && ideas().length > 1 ? '<button data-go="join" style="margin-top:28px;width:100%;height:60px;padding:0 18px;border:2px solid #1450E0;color:#1450E0;font-size:17px;font-weight:var(--b);display:flex;align-items:center;justify-content:space-between">다른 아이디어와 잇기<svg width="34" height="26" viewBox="0 0 34 26" aria-hidden="true"><path d="M0 0H7L17 16L27 0H34L17 26Z" fill="#1450E0"/></svg></button>' : ''}<div style="margin-top:28px">${st.replies.map((c) => `<div class="reply"><div class="who">${icon(c.team, 20)}<span>${by(c, p.room)}</span>${c.author_id === uid || isHead() ? del('reply', c.id) : ''}</div><p>${esc(c.body)}</p></div>`).join('')}</div></div>${w ? '<form class="say"><input id="say" aria-label="생각 보태기" placeholder="생각 보태기" maxlength="1000" autocomplete="off"><button aria-label="보내기"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M12 20V4M5 11L12 4L19 11"/></svg></button></form>' : ''}</div>`;
   },
   join: () => {
@@ -108,7 +116,7 @@ const V = {
     const half = (x) => `<div style="display:flex;flex-direction:column;gap:8px;min-width:0">${icon(x.team)}<span style="display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden">${esc(x.title)}</span></div>`;
     return `<div class="screen"><div class="top">${BACK}</div><div style="flex:none;padding:8px 24px 0;display:grid;grid-template-columns:1fr 1fr;gap:24px;font-size:17px;line-height:1.38;font-weight:var(--b);letter-spacing:-.03em;height:128px">${half(p)}${o ? half(o) : ''}</div><svg class="joinv${o ? ' full' : ''}" style="flex:none;height:22vh" preserveAspectRatio="none" viewBox="0 0 390 190" aria-hidden="true"><path d="M24 0H100L195 112L195 182Z" fill="#1450E0"/><path class="r" d="M366 0H290L194.500 112L194.500 182Z"/></svg>${o ? '<div class="scroll" style="padding-top:20px"><textarea class="title" id="title" style="height:100%;text-align:center;font-size:26px" maxlength="200" aria-label="둘을 이은 새 아이디어" placeholder="둘을 이으면?"></textarea></div><button class="cta" data-do="join">잇기</button>' : `<div class="scroll">${ideas().filter((x) => x.id !== p.id).map((x) => `<button data-other="${x.id}" style="width:100%;padding:16px 0;border-top:1px solid #D5DAE1;display:flex;gap:12px;align-items:center;font-size:17px;line-height:1.4;font-weight:var(--m)">${icon(x.team)}<span>${esc(x.title)}</span></button>`).join('')}</div>`}</div>`;
   },
-  write: () => `<div class="screen"><div class="top">${BACK}</div><div class="scroll" style="display:flex;flex-direction:column">${st.back === 'study' ? `<div class="chips" style="margin-bottom:24px">${chip(!st.pin, 'data-pin=""', '아이디어')}${chip(st.pin, 'data-pin="1"', '공지')}</div>` : ''}<textarea class="title" id="title" rows="3" maxlength="200" aria-label="제목" placeholder="${st.back === 'notice' || (st.back === 'study' && st.pin) ? '무엇을 알릴까?' : '무엇이 궁금해?'}">${esc(st.dTitle)}</textarea><div class="tools rule" role="group" aria-label="글씨"><button data-fmt="bold" aria-pressed="false" aria-label="굵게" style="font-weight:800">가</button><button data-fmt="big" aria-pressed="false" aria-label="크게" style="font-size:27px">가</button></div><div class="text edit" id="body" contenteditable="true" role="textbox" aria-multiline="true" aria-label="자세한 내용" data-ph="자세한 내용">${rich(st.dBody)}</div></div><button class="cta" data-do="post">올리기</button></div>`,
+  write: () => `<div class="screen"><div class="top">${BACK}</div><div class="scroll" style="display:flex;flex-direction:column">${['team', 'study'].includes(st.back) ? `<div class="chips" style="margin-bottom:24px">${chip(!st.pin, 'data-pin=""', '글')}${chip(st.pin, 'data-pin="1"', '공지')}</div>` : ''}<textarea class="title" id="title" rows="3" maxlength="200" aria-label="제목" placeholder="${st.back === 'notice' || st.pin ? '무엇을 알릴까?' : st.back === 'team' ? '무엇을 해 볼까?' : st.back === 'study' ? '무엇을 공부할까?' : '무엇이 궁금해?'}">${esc(st.dTitle)}</textarea><div class="tools rule" role="group" aria-label="글씨"><button data-fmt="bold" aria-pressed="false" aria-label="굵게" style="font-weight:800">가</button><button data-fmt="big" aria-pressed="false" aria-label="크게" style="font-size:27px">가</button></div><div class="text edit" id="body" contenteditable="true" role="textbox" aria-multiline="true" aria-label="자세한 내용" data-ph="자세한 내용">${rich(st.dBody)}</div></div><button class="cta" data-do="post">올리기</button></div>`,
   me: () => `<div class="screen"><div class="top">${BACK}</div><div class="scroll"><h1 class="big">${esc(me.name)}</h1><div class="who" style="margin-top:14px;font-size:17px">${icon(me.team, 26)}<span>${by(me)}, ${ROLE[me.role]}</span></div>${isHead() ? `<button data-go="admin" class="item" style="margin-top:36px;border-bottom:2px solid #14181F;display:flex;justify-content:space-between"><b>동장 관리</b><b style="color:#1450E0">${waiting() || ''}</b></button>` : ''}</div><div style="padding:0 24px 28px;display:flex;gap:24px"><button class="link" data-do="logout">로그아웃</button>${isHead() ? '' : `<button class="link${st.sure === 'leave' ? ' red' : ''}" data-do="leave">${st.sure === 'leave' ? '정말 탈퇴' : '탈퇴'}</button>`}</div></div>`,
   admin: () => {
     const w = st.people.filter((p) => p.status === 'wait'), m = st.people.filter((p) => p.status === 'in'), s = m.filter((p) => p.study === 'ask'), t = st.adminTab, l = { wait: w, study: s, mem: m }[t];
@@ -127,14 +135,14 @@ const show = (screen, keep) => {
 };
 const keepDraft = () => { const t = root.querySelector('#title'), b = root.querySelector('#body'); if (t) st.dTitle = t.value; if (b) st.dBody = unrich(b); };
 const goBack = () => { st.sure = ''; const s = st.screen; if (s === 'post') show(st.from || 'feed'); else if (s === 'write') show(st.back); else if (s === 'join' && st.other) { st.other = null; show('join'); } else show(PARENT[s] || 'home'); };
-const refresh = () => load().then(() => { if (['home', 'feed', 'study', 'notice', 'me', 'admin'].includes(st.screen)) show(st.screen, true); }).catch(() => {});
-const openPost = (id) => act(async () => { if (['home', 'feed', 'study'].includes(st.screen)) st.from = st.screen; st.cur = id; st.sure = ''; await loadReplies(id); show('post'); });
+const refresh = () => load().then(() => { if (['home', 'feed', 'team', 'study', 'notice', 'me', 'admin'].includes(st.screen)) show(st.screen, true); }).catch(() => {});
+const openPost = (id) => act(async () => { if (['home', 'feed', 'team', 'study'].includes(st.screen)) st.from = st.screen; st.cur = id; st.sure = ''; await loadReplies(id); show('post'); });
 
 const enter = async (first) => {
   await loadMe();
   if (!me) { show('apply'); return; }
   if (me.status === 'wait') { show('wait'); poll(); return; }
-  st.room = ''; await load();
+  st.room = st.troom = ''; await load();
   if (first) { st.drop = true; show('home'); st.drop = false; const p = root.querySelector('.panel'); p.getBoundingClientRect(); requestAnimationFrame(() => requestAnimationFrame(() => p.classList.remove('load'))); }
   else show('home');
 };
@@ -170,7 +178,7 @@ const DO = {
     keepDraft(); const title = (st.dTitle || '').trim(), body = (st.dBody || '').trim(); if (!title) { root.querySelector('#title').focus(); return; }
     if (body.length > 2000) { toast('내용이 너무 길어요'); return; }
     if (st.back === 'notice') await run(sb.from('notices').insert({ title, body }));
-    else await run(sb.from('posts').insert(st.back === 'study' ? { kind: 'study', room: room(), month: st.month, pinned: !!st.pin, title, body } : { kind: 'idea', title, body }));
+    else await run(sb.from('posts').insert(st.back === 'study' ? { kind: 'study', room: room(), month: st.month, pinned: !!st.pin, title, body } : st.back === 'team' ? { kind: 'team', room: troom(), pinned: !!st.pin, title, body } : { kind: 'idea', title, body }));
     st.dTitle = st.dBody = ''; await load(); if (st.back === 'feed') st.tab = 'all'; show(st.back);
   }),
   join: () => act(async () => { const title = root.querySelector('#title').value.trim(); if (!title) return; await run(sb.from('posts').insert({ kind: 'idea', title, a: st.cur, b: st.other })); await load(); st.tab = 'all'; show('feed'); })
@@ -179,9 +187,10 @@ const go = (t) => {
   st.sure = '';
   if (t === 'back') return goBack();
   if (t.startsWith('one:')) { st.cur = +t.slice(4); return show('one'); }
-  if (t === 'write') { st.back = ['study', 'notice'].includes(st.screen) ? st.screen : 'feed'; st.pin = false; st.dTitle = st.dBody = ''; show('write'); root.querySelector('#title').focus(); return; }
+  if (t === 'write') { st.back = ['team', 'study', 'notice'].includes(st.screen) ? st.screen : 'feed'; st.pin = false; st.dTitle = st.dBody = ''; show('write'); root.querySelector('#title').focus(); return; }
   if (t === 'join') { st.other = null; return show('join'); }
-  show(t); if (t !== 'join') refresh();
+  if (t === 'team' || t === 'study') st.space = t;
+  show(t); refresh();
 };
 root.addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b || b.disabled) return; const d = b.dataset;
@@ -191,6 +200,7 @@ root.addEventListener('click', (e) => {
   if (d.fmt) return fmt(d.fmt);
   if (d.tab) { st.tab = d.tab; return show('feed'); }
   if (d.month) { st.month = +d.month; st.room = ''; return show('study'); }
+  if (d.troom) { st.troom = d.troom; return show('team'); }
   if (d.room) { st.room = d.room; return show('study'); }
   if (d.team) { st.apply.team = d.team; return show('apply', true); }
   if (d.gi) { st.apply.gi = +d.gi; return show('apply', true); }
