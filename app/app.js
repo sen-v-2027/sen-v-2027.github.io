@@ -6,7 +6,7 @@ const KAKAO = '8ecac223ed14c3716a765cd89010d16a';
 const REDIRECT = 'https://sen-v-2027.github.io/app/';
 const sb = supabase.createClient(URL_, KEY, { auth: { detectSessionInUrl: false, flowType: 'implicit' } });
 const root = document.getElementById('app'), toastEl = document.getElementById('toast');
-const T0 = Date.now(), VER = 17;
+const T0 = Date.now(), VER = 18;
 try { localStorage.removeItem('senv-look'); } catch (e) {}
 
 const N = { phys: '물리', chem: '화학', bio: '생명' }, TEAMS = ['phys', 'chem', 'bio'];
@@ -16,7 +16,7 @@ const kst = () => new Date(Date.now() + 9 * 36e5);
 const schoolYear = () => { const d = kst(); return Math.max(2027, d.getUTCFullYear() - (d.getUTCMonth() < 2 ? 1 : 0)); };
 const grade = (gi) => schoolYear() - 2008 - gi;
 const giOf = (g) => schoolYear() - 2008 - g;
-const st = { screen: 'load', tab: 'all', space: 'team', month: Math.min(7, Math.max(3, kst().getUTCMonth() + 1)), room: '', posts: [], notices: [], replies: [], photos: [], up: [], upCap: '', upDate: '', people: [], adminTab: 'wait', sure: '', back: 'home', apply: { name: '', team: '', gi: 0 } };
+const st = { screen: 'load', tab: 'all', space: 'team', month: Math.min(7, Math.max(3, kst().getUTCMonth() + 1)), room: '', posts: [], notices: [], replies: [], photos: [], up: [], upCap: '', upDate: '', people: [], members: [], to: null, adminTab: 'wait', sure: '', back: 'home', apply: { name: '', team: '', gi: 0 } };
 let me = null, uid = null, busy = false, deep = false;
 
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -69,11 +69,11 @@ const loadMe = async () => { const r = await run(sb.from('profiles').select('*')
 const load = async () => {
   const jobs = [
     run(sb.from('posts').select('*,replies!replies_post_id_fkey(count),reactions!reactions_post_id_fkey(kind,user_id)').order('created_at', { ascending: false }).limit(500)),
-    run(sb.rpc('list_notices'))];
+    run(sb.rpc('list_notices')), run(sb.rpc('list_members'))];
   if (isHead()) jobs.push(run(sb.from('profiles').select('*').order('created_at')));
-  const [p, n, m] = await Promise.all(jobs);
+  const [p, n, l, m] = await Promise.all(jobs);
   st.posts = p.map((x) => ({ ...x, count: x.replies && x.replies[0] ? x.replies[0].count : 0 }));
-  st.notices = n; if (m) st.people = m;
+  st.notices = n; st.members = l; if (m) st.people = m;
 };
 const loadReplies = async (id, c = 'post_id') => { st.replies = await run(sb.from('replies').select('*,reactions(kind,user_id)').eq(c, id).order('created_at')); };
 const reReply = async () => { const n = st.screen === 'one'; await loadReplies(st.cur, n ? 'notice_id' : 'post_id'); const x = n ? st.notices.find((y) => y.id === st.cur) : post(st.cur); if (x) x.count = st.replies.length; };
@@ -108,13 +108,22 @@ const card = (p, sm) => {
   return `<button class="item${sm ? ' sm' : ''}" data-post="${p.id}">${a && b ? `<span class="pair"><i style="font-style:normal">${icon(a.team, 22)}<span>${esc(a.title)}</span></i><i style="font-style:normal">${icon(b.team, 22)}<span>${esc(b.title)}</span></i></span><svg class="joinv full" style="margin:0 0 12px" viewBox="0 0 342 64" aria-hidden="true"><path d="M0 0H58L171 38L284 0H342L171 64Z" fill="#1450E0"/></svg>` : ''}<b>${esc(p.title)}</b><span class="meta">${icon(p.team)}<span>${by(p, p.room)}</span><span class="n">${minis(tally(p)[0])}<i class="gap"></i>${BUBBLE}${p.count}</span></span></button>`;
 };
 const chip = (on, attr, label) => `<button class="chip" aria-pressed="${!!on}" ${attr}>${label}</button>`;
-const thread = (rm) => `<div style="margin-top:28px">${st.replies.map((c) => `<div class="reply"><div class="who">${icon(c.team, 20)}<span>${by(c, rm)}</span>${c.author_id === uid || isHead() ? del('reply', c.id) : ''}</div><p>${esc(c.body)}</p>${replyReacts(c)}</div>`).join('')}</div>`;
-const sayBar = (t) => `<form class="say"><input id="say" aria-label="${t}" placeholder="${t}" maxlength="1000" autocomplete="off"><button aria-label="보내기"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M12 20V4M5 11L12 4L19 11"/></svg></button></form>`;
+const saw = (c, rm, nest, kids) => `<div class="reply${st.to === c.id ? ' on' : ''}" data-r="${c.id}"><div class="who">${icon(c.team, 20)}<span>${by(c, rm)}</span>${c.author_id === uid || isHead() ? del('reply', c.id) : ''}</div><p>${esc(c.body)}</p><div class="rline">${replyReacts(c)}${nest && !c.parent_id ? `<button class="link" data-to="${c.id}" aria-pressed="${st.to === c.id}">답글</button>` : ''}</div>${kids || ''}</div>`;
+const thread = (rm, nest) => {
+  const kids = {}, top = []; st.replies.forEach((c) => { if (!c.parent_id) return top.push(c); (kids[c.parent_id] = kids[c.parent_id] || []).push(c); });
+  Object.keys(kids).forEach((k) => { if (!top.some((c) => c.id === +k)) top.push({ id: +k, gone: 1 }); }); top.sort((a, b) => a.id - b.id);
+  const sub = (id) => kids[id] ? `<div class="kids">${kids[id].map((c) => saw(c, rm)).join('')}</div>` : '';
+  return `<div style="margin-top:28px">${top.map((c) => c.gone ? `<div class="reply"><p class="gone">지운 댓글이에요</p>${sub(c.id)}</div>` : saw(c, rm, nest, sub(c.id))).join('')}</div>`;
+};
+const sayBar = (t) => { const to = st.to && st.replies.find((c) => c.id === st.to); if (to) t = to.author_name ? `${esc(to.author_name)}에게 답글` : '답글 달기'; return `<form class="say">${to ? '<button type="button" class="x" data-to="0" aria-label="답글 취소"><svg width="20" height="20" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="M6 6L20 20M20 6L6 20"/></svg></button>' : ''}<input id="say" aria-label="${t}" placeholder="${t}" maxlength="1000" autocomplete="off"><button aria-label="보내기"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M12 20V4M5 11L12 4L19 11"/></svg></button></form>`; };
 const nstat = (n) => { return `<span class="nstat">${minis(n.reacts)}${n.count ? `<span class="cnt">${BUBBLE}${n.count}</span>` : ''}<span class="seen${n.done ? ' on' : ''}">${CHECK}${n.seen}</span></span>`; };
 const here = () => { const e = st.edit, k = e ? e.kind : { feed: 'idea' }[st.back] || st.back, p = (e && k !== 'notice' && post(e.id)) || { room: k === 'study' ? room() : me.team, month: st.month };
   return ({ notice: '전체 공지', idea: '아이디어', team: ROOM[p.room], study: `${p.month}월 ${ROOM[p.room]} ${p.month % 2 ? '심화' : '내신'} 스터디` }[k] || '') + (e ? ' 고치기' : ''); };
 const spaces = (cur) => `<div class="top">${HOMEMARK}<div class="tabs lg sp">${[['team', '팀'], ['study', '스터디']].map(([k, n]) => `<button aria-pressed="${cur === k}" data-go="${k}">${n}</button>`).join('')}</div></div>`;
 const board = (all, r, s) => all.filter((p) => p.pinned).map((p) => `<button class="pin" data-post="${p.id}"><b>${esc(p.title)}</b><span>${by(p, r)}</span></button>`).join('') + `<div style="margin-top:18px">${all.filter((p) => !p.pinned).map((p) => card(p, 1)).join('') || (all.length ? '' : `<p class="empty">${canWrite(s) ? '첫 글을 남겨 보세요' : '아직 글이 없어요'}</p>`)}</div>`;
+const RANK = { head: 0, vice: 1, lead: 2, member: 3 };
+const byTeam = (l, own) => (own ? [me.team, ...TEAMS.filter((t) => t !== me.team)] : TEAMS).map((t) => [t, l.filter((p) => p.team === t).sort((a, b) => RANK[a.role] - RANK[b.role] || a.gi - b.gi || a.name.localeCompare(b.name, 'ko'))]).filter((x) => x[1].length);
+const squad = (t, l, f) => `<section class="squad"><h2>${icon(t, 28)}<span>${N[t]}팀</span><small>${l.length}명</small></h2>${l.map(f).join('')}</section>`;
 const waiting = () => st.people.filter((p) => p.status === 'wait').length + st.people.filter((p) => p.study === 'ask').length;
 
 const V = {
@@ -123,21 +132,21 @@ const V = {
   wait: () => `<div class="screen"><div class="top"><span class="mark">${MARK}</span></div><div class="scroll"><svg class="waitv" viewBox="0 0 342 250" style="display:block;width:100%;max-height:38vh;margin-top:32px" aria-hidden="true"><path d="M0 0H72L171 142L171 246Z" fill="#1450E0"/><path class="r" d="M342 0H270L171 142L171 246Z"/></svg><h1 class="big" style="margin-top:40px">동장의 승인을<br>기다리고 있어요</h1><div class="who" style="margin-top:18px;font-size:17px">${icon(me.team, 26)}<span>${esc(me.name)}, ${by(me)}</span></div></div><div style="padding:0 24px 28px;display:flex;gap:24px"><button class="link" data-do="reapply">다시 쓰기</button><button class="link" data-do="logout">로그아웃</button></div></div>`,
   home: () => {
     const n = st.notices.find((x) => !x.done) || st.notices.find((x) => x.pinned) || st.notices[0], r = room(), i = ideas()[0], s = [...teamPosts(me.team), ...(r ? studyPosts(r) : [])].sort((a, b) => a.created_at < b.created_at ? 1 : -1)[0], sp = s && s.kind === 'study';
-    return `<div class="home"><div class="rows"><button data-go="${n ? 'one:' + n.id : 'notice'}"><small${n && !n.done ? ' class="new"' : ''}>공지</small><span>${n ? esc(n.title) : '아직 공지가 없어요'}</span></button><button data-go="${sp ? 'study' : 'team'}"><small>${sp ? `${ROOM[r]} ${st.month % 2 ? '심화' : '내신'} 스터디` : ROOM[me.team]}</small><span>${s ? esc(s.title) : '첫 글을 남겨 보세요'}</span></button><button ${i ? `data-post="${i.id}"` : 'data-go="feed"'}><small>아이디어</small><span>${i ? esc(i.title) : '첫 아이디어를 남겨 보세요'}</span></button></div>${nav('home')}</div><div class="panel${st.drop ? ' load' : ''}"><button class="pull" aria-label="센브이 소개" aria-expanded="false">${EMB}</button><div class="about" inert>${ABOUT}</div></div><button class="mebtn alb" data-do="album" aria-label="사진첩"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M3 4H25V24H3Z"/><path d="M3 20L10 12.500L15 18L18 15L25 21"/><circle cx="18.500" cy="9.500" r="1.600"/></svg></button><button class="mebtn" data-go="me" aria-label="내 정보${isHead() && waiting() ? ', 새 신청 ' + waiting() + '개' : ''}"><svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="13" cy="8.500" r="4.500"/><path d="M4 23C4 17.500 8 15.500 13 15.500S22 17.500 22 23"/></svg>${isHead() && waiting() ? '<i class="dot"></i>' : ''}</button>`;
+    return `<div class="home"><div class="rows"><button data-go="${n ? 'one:' + n.id : 'notice'}"><small${n && !n.done ? ' class="new"' : ''}>공지</small><span>${n ? esc(n.title) : '아직 공지가 없어요'}</span></button><button data-go="${sp ? 'study' : 'team'}"><small>${sp ? `${ROOM[r]} ${st.month % 2 ? '심화' : '내신'} 스터디` : ROOM[me.team]}</small><span>${s ? esc(s.title) : '첫 글을 남겨 보세요'}</span></button><button ${i ? `data-post="${i.id}"` : 'data-go="feed"'}><small>아이디어</small><span>${i ? esc(i.title) : '첫 아이디어를 남겨 보세요'}</span></button></div>${!pkey || belled() || flag('senv-nobell') ? '' : '<div class="bell"><button data-do="bell"><svg width="22" height="24" viewBox="0 0 22 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M4 17V10.500A7 7 0 0 1 18 10.500V17M1 17H21M8 21.500H14"/></svg>공지 알림 받기</button><button data-do="nobell" aria-label="닫기"><svg width="18" height="18" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2.8" aria-hidden="true"><path d="M5 5L21 21M21 5L5 21"/></svg></button></div>'}${nav('home')}</div><div class="panel${st.drop ? ' load' : ''}"><button class="pull" aria-label="센브이 소개" aria-expanded="false">${EMB}</button><div class="about" inert>${ABOUT}</div></div><button class="mebtn alb" data-do="album" aria-label="사진첩"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M3 4H25V24H3Z"/><path d="M3 20L10 12.500L15 18L18 15L25 21"/><circle cx="18.500" cy="9.500" r="1.600"/></svg></button><button class="mebtn" data-go="me" aria-label="내 정보${isHead() && waiting() ? ', 새 신청 ' + waiting() + '개' : ''}"><svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="13" cy="8.500" r="4.500"/><path d="M4 23C4 17.500 8 15.500 13 15.500S22 17.500 22 23"/></svg>${isHead() && waiting() ? '<i class="dot"></i>' : ''}</button>`;
   },
   feed: () => { const l = ideas().filter((p) => st.tab === 'all' || p.team === st.tab); return `<div class="screen"><div class="top">${HOMEMARK}</div><div class="tabs" style="padding:0 24px 8px">${[['all', '전체'], ...TEAMS.map((t) => [t, N[t]])].map(([k, n]) => `<button aria-pressed="${st.tab === k}" data-tab="${k}">${n}</button>`).join('')}</div><div class="scroll" style="padding-top:0">${l.map((p) => card(p)).join('') || '<p class="empty">첫 아이디어를 남겨 보세요</p>'}</div>${nav('feed')}</div>`; },
-  team: () => { const r = troom(); return `<div class="screen">${spaces('team')}<div class="scroll" style="padding-top:22px"><div style="display:flex;align-items:center;gap:12px">${icon(r, 40)}<h1 class="big">${ROOM[r]}</h1></div><div style="height:22px"></div>${board(teamPosts(r), r, 'team')}</div>${nav('team')}</div>`; },
+  team: () => { const r = troom(); return `<div class="screen">${spaces('team')}<div class="scroll" style="padding-top:22px"><div style="display:flex;align-items:center;gap:12px">${icon(r, 40)}<h1 class="big">${ROOM[r]}</h1><button class="link" style="margin-left:auto" data-go="members">부원 ${st.members.filter((p) => p.team === r).length}명</button></div><div style="height:22px"></div>${board(teamPosts(r), r, 'team')}</div>${nav('team')}</div>`; },
   study: () => {
     const l = rooms(), r = room(), g = grade(me.gi), deep = st.month % 2, all = r ? studyPosts(r) : [];
     const ask = !deep && g >= 2 && me.study !== 'in' ? `<button class="chip ${me.study === 'ask' ? 'wait' : 'blue'}" data-do="ask">${me.study === 'ask' ? '승인 기다리는 중' : g === 2 ? '1학년 멘토 신청' : '1학년 스터디 참여 신청'}</button>` : '';
     return `<div class="screen">${spaces('study')}<div class="zig"><svg viewBox="0 0 1000 200" preserveAspectRatio="none" aria-hidden="true"><path d="M70 0H130L300 142L470 0H530L700 142L870 0H930L700 200L500 28L300 200Z" fill="#D5DAE1"/></svg>${[3, 4, 5, 6, 7].map((m, i) => `<button class="${m % 2 ? 'up' : ''}" style="left:${i * 20}%" aria-pressed="${m === st.month}" data-month="${m}">${m}월</button>`).join('')}</div><div class="scroll" style="padding-top:20px"><h1 class="big">${r ? ROOM[r] + '<br>' : ''}${deep ? '심화' : '내신'} 스터디</h1><div class="chips" style="margin:16px 0 22px">${l.length > 1 ? l.map((k) => chip(k === r, `data-room="${k}"`, deep ? N[k] : ROOM[k])).join('') : ''}${ask}</div>${r ? board(all, r, 'study') : ''}</div>${nav('study')}</div>`;
   },
   notice: () => `<div class="screen"><div class="top">${HOMEMARK}</div><div class="scroll">${st.notices.filter((n) => n.pinned).map((n) => `<button class="pin" data-go="one:${n.id}"><b>${esc(n.title)}</b><span class="nline"><i>${day(n.created_at)}</i>${nstat(n)}</span></button>`).join('')}${st.notices.some((n) => n.pinned) ? '<div style="height:18px"></div>' : ''}${st.notices.filter((n) => !n.pinned).map((n) => `<button class="item" data-go="one:${n.id}"><span class="who nline"><i>${day(n.created_at)}</i>${nstat(n)}</span><b style="margin-top:8px">${esc(n.title)}</b></button>`).join('') || (st.notices.length ? '' : '<p class="empty">아직 공지가 없어요</p>')}</div>${nav('notice')}</div>`,
-  one: () => { const n = st.notices.find((x) => x.id === st.cur); if (!n) return V.notice(); return `<div class="screen"><div class="top">${BACK}${tools('notice', n.mine, isTop() ? `<button class="link" data-do="pin">${n.pinned ? '고정 풀기' : '고정'}</button>` : '')}</div><div class="scroll"><div class="who"><span>${nm(n)}${ROLE[n.author_role] || ''}, ${day(n.created_at)}${n.edited_at ? ', 수정됨' : ''}</span></div><h1 class="big" style="margin-top:12px">${esc(n.title)}</h1><p class="text" style="margin-top:20px">${rich(n.body)}</p><button class="cta inl${n.done ? ' done' : ''}" data-do="check" aria-pressed="${n.done}">${CHECK}${n.done ? n.seen + '명이 확인했어요' : '확인'}</button><div class="rxs big5">${reactBar(n.reacts || {}, n.my, 'n' + n.id, true)}</div>${thread('notice')}</div>${sayBar('댓글 달기')}</div>`; },
+  one: () => { const n = st.notices.find((x) => x.id === st.cur); if (!n) return V.notice(); return `<div class="screen"><div class="top">${BACK}${tools('notice', n.mine, isTop() ? `<button class="link" data-do="pin">${n.pinned ? '고정 풀기' : '고정'}</button>` : '')}</div><div class="scroll"><div class="who"><span>${nm(n)}${ROLE[n.author_role] || ''}, ${day(n.created_at)}${n.edited_at ? ', 수정됨' : ''}</span></div><h1 class="big" style="margin-top:12px">${esc(n.title)}</h1><p class="text" style="margin-top:20px">${rich(n.body)}</p><button class="cta inl${n.done ? ' done' : ''}" data-do="check" aria-pressed="${n.done}">${CHECK}${n.done ? n.seen + '명이 확인했어요' : '확인'}</button><div class="rxs big5">${reactBar(n.reacts || {}, n.my, 'n' + n.id, true)}</div>${thread('notice', 1)}</div>${sayBar('댓글 달기')}</div>`; },
   post: () => {
     const p = post(st.cur); if (!p) return V.feed();
     const w = p.kind === 'idea' || inRoom(p.room) || (p.kind === 'study' && isTop());
-    return `<div class="screen"><div class="top">${BACK}${tools('post', p.author_id === uid)}</div><div class="scroll"><div class="who">${icon(p.team)}<span>${by(p, p.room)}, ${day(p.created_at)}${p.edited_at ? ', 수정됨' : ''}</span></div><h1 class="big" style="margin-top:14px">${esc(p.title)}</h1>${p.body ? `<p class="text" style="margin-top:16px">${rich(p.body)}</p>` : ''}<div class="rxs big5">${reactBar(...tally(p), 'p' + p.id, true)}</div>${p.kind === 'idea' && ideas().length > 1 ? '<button data-go="join" class="joinbtn">다른 아이디어와 잇기<svg width="20" height="16" viewBox="0 0 34 26" aria-hidden="true"><path d="M0 0H8L17 15L26 0H34L17 26Z" fill="currentColor"/></svg></button>' : ''}${thread(p.room)}</div>${w ? sayBar('생각 보태기') : ''}</div>`;
+    return `<div class="screen"><div class="top">${BACK}${tools('post', p.author_id === uid)}</div><div class="scroll"><div class="who">${icon(p.team)}<span>${by(p, p.room)}, ${day(p.created_at)}${p.edited_at ? ', 수정됨' : ''}</span></div><h1 class="big" style="margin-top:14px">${esc(p.title)}</h1>${p.body ? `<p class="text" style="margin-top:16px">${rich(p.body)}</p>` : ''}<div class="rxs big5">${reactBar(...tally(p), 'p' + p.id, true)}</div>${p.kind === 'idea' && ideas().length > 1 ? '<button data-go="join" class="joinbtn">다른 아이디어와 잇기<svg width="20" height="16" viewBox="0 0 34 26" aria-hidden="true"><path d="M0 0H8L17 15L26 0H34L17 26Z" fill="currentColor"/></svg></button>' : ''}${thread(p.room, p.kind === 'idea')}</div>${w ? sayBar('생각 보태기') : ''}</div>`;
   },
   join: () => {
     const p = post(st.cur), o = st.other && post(st.other); if (!p) return V.feed();
@@ -149,11 +158,12 @@ const V = {
     return `<div class="screen"><div class="top">${BACK}</div><div class="scroll">${g.map((x) => `<section class="day"><h2>${dayOf(x.d)}</h2><div class="ph n${Math.min(3, x.l.length)}">${x.l.map((p) => `<button data-photo="${p.id}" aria-label="${esc(`${dayOf(p.taken_on)} 사진${p.caption ? ', ' + p.caption : ''}`)}"><img src="${esc(url(p, 1))}" alt="" loading="lazy"${x.l.length === 1 ? ` style="aspect-ratio:${Math.max(.8, Math.min(1.8, p.w / p.h))}"` : ''}></button>`).join('')}</div></section>`).join('') || '<p class="empty">첫 사진을 올려 보세요</p>'}</div><label class="cta" tabindex="0" role="button"><svg width="24" height="24" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="3.2" aria-hidden="true"><path d="M14 3V25M3 14H25"/></svg>사진 올리기<input type="file" id="files" accept="image/*" multiple hidden></label></div>`; },
   photo: () => { const p = st.photos.find((x) => x.id === st.cur); if (!p) return V.album(); return `<div class="screen dark"><div class="top">${BACK}${p.author_id === uid || isTop() ? del('photo') : ''}</div><div class="reel" tabindex="0" aria-label="사진">${st.photos.map((x) => `<div data-id="${x.id}"><img src="${esc(url(x))}" alt="${esc(x.caption || dayOf(x.taken_on) + ' 사진')}" loading="lazy" width="${x.w}" height="${x.h}"></div>`).join('')}</div><div class="cap">${photoCap(p)}</div></div>`; },
   upload: () => `<div class="screen"><div class="top">${BACK}</div><div class="scroll"><div class="ph n${Math.min(3, st.up.length)}" style="margin-bottom:28px">${st.up.map((u) => `<div><img src="${u.src}" alt=""></div>`).join('')}</div><input type="date" class="field" id="pdate" aria-label="찍은 날짜" min="2015-01-01" max="${kst().toISOString().slice(0, 10)}" value="${st.upDate || st.up[0].date}"><input class="field" id="pcap" aria-label="한마디" placeholder="한마디" maxlength="200" autocomplete="off" value="${esc(st.upCap)}"></div><button class="cta" data-do="upload">올리기</button></div>`,
-  me: () => `<div class="screen"><div class="top">${BACK}</div><div class="scroll"><h1 class="big">${esc(me.name)}</h1><div class="who" style="margin-top:14px;font-size:17px">${icon(me.team, 26)}<span>${by(me)}, ${ROLE[me.role]}</span></div>${isHead() ? `<button data-go="admin" class="item" style="margin-top:36px;border-bottom:2px solid #14181F;display:flex;justify-content:space-between"><b>동장 관리</b><b style="color:#1450E0">${waiting() || ''}</b></button>` : ''}</div><div style="padding:0 24px 28px;display:flex;gap:24px"><button class="link" data-do="logout">로그아웃</button>${isHead() ? '' : `<button class="link${st.sure === 'leave' ? ' red' : ''}" data-do="leave">${st.sure === 'leave' ? '정말 탈퇴' : '탈퇴'}</button>`}</div></div>`,
+  members: () => `<div class="screen"><div class="top">${BACK}</div><div class="scroll">${byTeam(st.members, 1).map(([t, l]) => squad(t, l, (p) => `<div class="mate"><b>${esc(p.name)}</b><span>${p.gi}기${p.role === 'member' ? '' : ', ' + ROLE[p.role]}</span></div>`)).join('')}</div></div>`,
+  me: () => `<div class="screen"><div class="top">${BACK}</div><div class="scroll"><h1 class="big">${esc(me.name)}</h1><div class="who" style="margin-top:14px;font-size:17px">${icon(me.team, 26)}<span>${by(me)}, ${ROLE[me.role]}</span></div><div class="mine"><button data-go="members" class="item"><b>부원</b><b>${st.members.length}</b></button>${pkey ? `<button data-do="bell" class="item" role="switch" aria-checked="${belled()}"><b>공지 알림</b><i class="sw"></i></button>` : ''}${isHead() ? `<button data-go="admin" class="item"><b>동장 관리</b><b style="color:#1450E0">${waiting() || ''}</b></button>` : ''}</div></div><div style="padding:0 24px 28px;display:flex;gap:24px"><button class="link" data-do="logout">로그아웃</button>${isHead() ? '' : `<button class="link${st.sure === 'leave' ? ' red' : ''}" data-do="leave">${st.sure === 'leave' ? '정말 탈퇴' : '탈퇴'}</button>`}</div></div>`,
   admin: () => {
     const w = st.people.filter((p) => p.status === 'wait'), m = st.people.filter((p) => p.status === 'in'), s = m.filter((p) => p.study === 'ask'), t = st.adminTab, l = { wait: w, study: s, mem: m }[t];
-    return `<div class="screen"><div class="top">${BACK}</div><div class="tabs lg" style="padding:8px 24px 0">${[['wait', '가입', w], ['study', '스터디', s], ['mem', '부원', m]].map(([k, n, a]) => `<button aria-pressed="${t === k}" data-atab="${k}">${n} ${a.length}</button>`).join('')}</div><div class="scroll">${l.map((p) => { const no = st.sure === p.id, x = grade(p.gi) === 2 ? '1학년 멘토' : '1학년 스터디 참여';
-      return `<div style="padding:20px 0 22px;border-top:2px solid #14181F"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><div><div style="font-size:24px;font-weight:var(--b);letter-spacing:-.035em">${esc(p.name)}</div><div class="who" style="margin-top:6px">${icon(p.team)}<span>${by(p)}${t === 'study' || (t === 'mem' && p.study === 'in') ? ', ' + x : ''}</span></div></div>${t === 'mem' && p.id !== uid ? `<button class="link${no ? ' red' : ''}" style="text-decoration:none;font-size:15px" data-no="${p.id}">${no ? '정말 내보내기' : '내보내기'}</button>` : ''}</div>${t === 'mem' ? (p.role === 'head' ? '' : `<div class="grid3" style="margin-top:14px;gap:8px">${['member', 'lead', 'vice'].map((r) => chip(p.role === r, `data-role="${r}" data-id="${p.id}" style="padding:0;font-size:15px"`, ROLE[r])).join('')}</div>${p.study === 'in' ? `<button class="link" style="font-size:15px;margin-top:6px" data-unstudy="${p.id}">${x} 끝내기</button>` : ''}`) : `<div style="margin-top:16px;display:grid;grid-template-columns:2fr 1fr;gap:10px"><button class="go" data-ok="${p.id}">승인</button><button class="chip${no ? ' red' : ''}" style="min-height:50px;padding:0" data-no="${p.id}">${no ? '정말 거절' : '거절'}</button></div>`}</div>`; }).join('') || `<p class="empty">${t === 'mem' ? '아직 부원이 없어요' : '새 신청이 없어요'}</p>`}</div></div>`;
+    return `<div class="screen"><div class="top">${BACK}</div><div class="tabs lg" style="padding:8px 24px 0">${[['wait', '가입', w], ['study', '스터디', s], ['mem', '부원', m]].map(([k, n, a]) => `<button aria-pressed="${t === k}" data-atab="${k}">${n} ${a.length}</button>`).join('')}</div><div class="scroll">${((f) => t === 'mem' ? byTeam(l).map(([k, a]) => squad(k, a, f)).join('') : l.map(f).join(''))((p) => { const no = st.sure === p.id, x = grade(p.gi) === 2 ? '1학년 멘토' : '1학년 스터디 참여';
+      return `<div class="adm"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><div><div style="font-size:24px;font-weight:var(--b);letter-spacing:-.035em">${esc(p.name)}</div><div class="who" style="margin-top:6px">${t === 'mem' ? '' : icon(p.team)}<span>${t === 'mem' ? p.gi + '기' : by(p)}${p.role === 'head' && t === 'mem' ? ', 동장' : ''}${t === 'study' || (t === 'mem' && p.study === 'in') ? ', ' + x : ''}</span></div></div>${t === 'mem' && p.id !== uid ? `<button class="link${no ? ' red' : ''}" style="text-decoration:none;font-size:15px" data-no="${p.id}">${no ? '정말 내보내기' : '내보내기'}</button>` : ''}</div>${t === 'mem' ? (p.role === 'head' ? '' : `<div class="grid3" style="margin-top:14px;gap:8px">${['member', 'lead', 'vice'].map((r) => chip(p.role === r, `data-role="${r}" data-id="${p.id}" style="padding:0;font-size:15px"`, ROLE[r])).join('')}</div>${p.study === 'in' ? `<button class="link" style="font-size:15px;margin-top:6px" data-unstudy="${p.id}">${x} 끝내기</button>` : ''}`) : `<div style="margin-top:16px;display:grid;grid-template-columns:2fr 1fr;gap:10px"><button class="go" data-ok="${p.id}">승인</button><button class="chip${no ? ' red' : ''}" style="min-height:50px;padding:0" data-no="${p.id}">${no ? '정말 거절' : '거절'}</button></div>`}</div>`; }) || `<p class="empty">${t === 'mem' ? '아직 부원이 없어요' : '새 신청이 없어요'}</p>`}</div></div>`;
   }
 };
 const tools = (k, mine, extra = '') => mine || extra || isHead() ? `<div style="display:flex;gap:20px">${extra}${mine ? '<button class="link" data-do="edit">고치기</button>' : ''}${mine || isHead() ? del(k) : ''}</div>` : '';
@@ -198,16 +208,31 @@ const reel = () => { const el = root.querySelector('.reel'), at = el.querySelect
 let tinted = '#1450E0';
 const tint = (t) => { tinted = t; const wide = innerWidth > 480, c = wide ? '#ECEEF0' : t, m = document.querySelector('meta[name=theme-color]'); if (m.content !== c) m.content = c; document.body.style.background = wide ? '' : c; };
 tint(tinted); addEventListener('resize', () => tint(tinted));
-const PARENT = { album: 'home', photo: 'album', upload: 'album', one: 'notice', me: 'home', admin: 'me', join: 'post' };
+const PARENT = { members: 'me', album: 'home', photo: 'album', upload: 'album', one: 'notice', me: 'home', admin: 'me', join: 'post' };
 const show = (screen, keep) => {
-  const old = root.querySelector('.scroll'), y = keep && old ? old.scrollTop : 0, said = keep && (root.querySelector('#say') || {}).value; if (screen !== 'post' && screen !== 'one') st.pick = null;
+  const old = root.querySelector('.scroll'), y = keep && old ? old.scrollTop : 0, said = keep && (root.querySelector('#say') || {}).value; if (screen !== 'post' && screen !== 'one') st.pick = st.to = null;
   st.screen = screen; st.open = false; st.p = 0; pull = null; ['--p', '--d', '--e'].forEach((k) => root.style.removeProperty(k)); root.innerHTML = V[screen](); tint(screen === 'home' || screen === 'load' ? '#1450E0' : screen === 'photo' ? '#14181F' : screen === 'login' ? '#1450E0' : '#FFFFFF');
   const s = root.querySelector('.scroll'); if (s && y) s.scrollTop = y; if (said && root.querySelector('#say')) root.querySelector('#say').value = said;
   if (!deep && me && me.status === 'in' && screen !== 'home') { history.pushState(null, ''); deep = true; }
 };
+const pushy = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+const flag = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch (e) {} return null; };
+let pkey = flag('senv-key') || '';
+const getKey = async () => { if (pkey) return; const r = await fetch(URL_ + '/functions/v1/notify', { headers: { apikey: KEY } }), k = r.ok && (await r.json()).key; if (!k) return; pkey = k; flag('senv-key', k); if (['home', 'me'].includes(st.screen) && !st.open && !pull) show(st.screen, true); };
+const belled = () => pushy && Notification.permission === 'granted' && flag('senv-push') === uid;
+const subscribe = async () => {
+  await navigator.serviceWorker.register('sw.js'); const w = await navigator.serviceWorker.ready;
+  const s = await w.pushManager.getSubscription() || await w.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: pkey }), o = s.toJSON();
+  await run(sb.rpc('save_push', { p_endpoint: o.endpoint, p_p256dh: o.keys.p256dh, p_auth: o.keys.auth })); flag('senv-push', uid);
+};
+const mySub = async () => { try { const w = pushy && await navigator.serviceWorker.getRegistration(); return (w && await w.pushManager.getSubscription()) || null; } catch (e) { return null; } };
+const silence = async () => { const s = await mySub(); if (s) { try { await run(sb.rpc('drop_push', { p_endpoint: s.endpoint })); } catch (e) {} await s.unsubscribe(); } flag('senv-push', ''); };
+const ring = async (id) => { try { const [s, { data }] = await Promise.all([mySub(), sb.auth.getSession()]); await fetch(URL_ + '/functions/v1/notify', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json', apikey: KEY, Authorization: 'Bearer ' + data.session.access_token }, body: JSON.stringify({ id, skip: s ? s.endpoint : '' }) }); } catch (e) { console.warn(e); } };
+const openNotice = async (id) => { if (!id || !me || me.status !== 'in') return; if (['write', 'join', 'upload'].includes(st.screen) || (root.querySelector('#say') || {}).value) return toast('새 공지가 올라왔어요'); await load(); if (st.notices.some((n) => n.id === id)) go('one:' + id); };
+if (pushy) navigator.serviceWorker.addEventListener('message', (e) => { if (e.data && e.data.notice) openNotice(+e.data.notice).catch(() => {}); });
 const keepDraft = () => { const t = root.querySelector('#title'), b = root.querySelector('#body'); if (t) st.dTitle = t.value; if (b) st.dBody = unrich(b); };
-const goBack = () => { st.sure = ''; const s = st.screen; if (s === 'post') show(st.from || 'feed'); else if (s === 'write') show(st.back); else if (s === 'join' && st.other) { st.other = null; show('join'); } else show(PARENT[s] || 'home'); };
-const refresh = () => load().then(() => { if (!st.open && !pull && ['home', 'feed', 'team', 'study', 'notice', 'me', 'admin'].includes(st.screen)) show(st.screen, true); }).catch(() => {});
+const goBack = () => { st.sure = ''; const s = st.screen; if (s === 'post') show(st.from || 'feed'); else if (s === 'write') show(st.back); else if (s === 'members') show(st.mfrom || 'me'); else if (s === 'join' && st.other) { st.other = null; show('join'); } else show(PARENT[s] || 'home'); };
+const refresh = () => load().then(() => { if (!st.open && !pull && ['home', 'feed', 'team', 'study', 'notice', 'me', 'admin', 'members'].includes(st.screen)) show(st.screen, true); }).catch(() => {});
 const openPost = (id) => act(async () => { if (['home', 'feed', 'team', 'study'].includes(st.screen)) st.from = st.screen; st.cur = id; st.sure = ''; await loadReplies(id); show('post'); });
 
 const enter = async (first) => {
@@ -237,9 +262,16 @@ const finishLogin = async (q) => {
   const { data, error } = await sb.auth.signInWithIdToken({ provider: 'kakao', token: d.id_token, access_token: d.access_token, nonce: saved.nonce });
   if (error) throw error; return data.session;
 };
-const logout = async () => { await sb.auth.signOut({ scope: 'local' }); me = null; uid = null; try { localStorage.removeItem('senv-urls'); } catch (e) {} Object.keys(urls).forEach((k) => delete urls[k]); Object.assign(st, { posts: [], notices: [], people: [], replies: [], photos: [], up: [], apply: { name: '', team: '', gi: 0 } }); history.replaceState(null, '', location.pathname); show('login'); };
+const logout = async () => { await silence().catch(() => {}); await sb.auth.signOut({ scope: 'local' }); me = null; uid = null; try { localStorage.removeItem('senv-urls'); } catch (e) {} Object.keys(urls).forEach((k) => delete urls[k]); Object.assign(st, { posts: [], notices: [], people: [], replies: [], photos: [], up: [], members: [], apply: { name: '', team: '', gi: 0 } }); history.replaceState(null, '', location.pathname); show('login'); };
 
 const DO = {
+  bell: () => act(async () => {
+    const s = st.screen; if (belled()) { await silence(); return show(s, true); }
+    if (!pushy) return toast(/iPhone|iPad|Macintosh/.test(navigator.userAgent) ? '홈 화면에 추가한 앱에서 켤 수 있어요' : '크롬에서 열면 켤 수 있어요');
+    const p = await Notification.requestPermission(); if (p !== 'granted') return p === 'denied' ? toast('기기 설정에서 SEN-V 알림을 허용해 주세요') : undefined;
+    await subscribe(); if (st.screen === s) show(s, true); toast('새 공지가 올라오면 알려 드릴게요');
+  }, '알림을 켜지 못했어요. 다시 해 주세요'),
+  nobell: () => { flag('senv-nobell', '1'); show('home'); },
   album: () => act(async () => { await loadPhotos(); show('album'); }),
   pin: () => act(async () => { const n = st.notices.find((x) => x.id === st.cur); await run(sb.rpc('pin_notice', { p_id: n.id, p_on: !n.pinned })); await load(); show('one', true); }),
   upload: () => act(async () => {
@@ -259,7 +291,7 @@ const DO = {
     keepDraft(); const title = (st.dTitle || '').trim(), body = (st.dBody || '').trim(); if (!title) { root.querySelector('#title').focus(); return; }
     if (body.length > 2000) { toast('내용이 너무 길어요'); return; }
     if (st.edit) await run(sb.from(st.edit.kind === 'notice' ? 'notices' : 'posts').update(st.edit.kind === 'notice' || st.edit.kind === 'idea' ? { title, body } : { title, body, pinned: !!st.pin }).eq('id', st.edit.id));
-    else if (st.back === 'notice') await run(sb.from('notices').insert({ title, body }));
+    else if (st.back === 'notice') { const r = await run(sb.from('notices').insert({ title, body }).select('id')); ring(r[0].id); }
     else await run(sb.from('posts').insert(st.back === 'study' ? { kind: 'study', room: room(), month: st.month, pinned: !!st.pin, title, body } : st.back === 'team' ? { kind: 'team', room: troom(), pinned: !!st.pin, title, body } : { kind: 'idea', title, body }));
     st.dTitle = st.dBody = ''; st.edit = null; await load(); if (st.back === 'feed') st.tab = 'all'; show(st.back);
   }),
@@ -268,8 +300,9 @@ const DO = {
 const go = (t) => {
   st.sure = '';
   if (t === 'back') return goBack();
-  if (t.startsWith('one:')) { const id = +t.slice(4); return act(async () => { await loadReplies(id, 'notice_id'); st.cur = id; st.pick = null; show('one'); }); }
+  if (t.startsWith('one:')) { const id = +t.slice(4); return act(async () => { await loadReplies(id, 'notice_id'); st.cur = id; st.pick = st.to = null; show('one'); }); }
   if (t === 'write') { st.back = ['team', 'study', 'notice'].includes(st.screen) ? st.screen : 'feed'; st.edit = null; st.pin = false; st.dTitle = st.dBody = ''; show('write'); root.querySelector('#title').focus(); return; }
+  if (t === 'members') st.mfrom = st.screen;
   if (t === 'join') { st.other = null; return show('join'); }
   if (t === 'team' || t === 'study') st.space = t;
   show(t); refresh();
@@ -282,6 +315,7 @@ root.addEventListener('click', (e) => {
   if (d.post) return openPost(+d.post);
   if (d.fmt) return fmt(d.fmt);
   if (d.photo) { st.cur = +d.photo; st.sure = ''; show('photo'); return reel(); }
+  if (d.to) { st.to = +d.to === st.to ? null : +d.to || null; show(st.screen, true); if (st.to) root.querySelector('#say').focus(); return; }
   if (d.pick) { st.pick = st.pick === +d.pick ? null : +d.pick; return show(st.screen, true); }
   if (d.react) return act(async () => { const n = d.t[0] === 'n', id = +d.t.slice(1), off = b.getAttribute('aria-pressed') === 'true'; if (d.t[0] === 'p') { await run(sb.rpc('react_post', { p_post: id, p_kind: off ? null : d.react })); const p = post(id); p.reactions = await run(sb.from('reactions').select('kind,user_id').eq('post_id', id)); return show('post', true); } await run(sb.rpc('react', { p_notice: n ? id : null, p_reply: n ? null : id, p_kind: off ? null : d.react })); st.pick = null; if (n) { st.notices = await run(sb.rpc('list_notices')); show('one', true); } else { await reReply(); show(st.screen, true); } });
   if (d.tab) { st.tab = d.tab; return show('feed'); }
@@ -295,7 +329,7 @@ root.addEventListener('click', (e) => {
   if (d.del) {
     const key = d.del + d.id; if (st.sure !== key) { st.sure = key; if (st.screen === 'photo') { b.outerHTML = del('photo'); return; } return show(st.screen, true); }
     return act(async () => { st.sure = '';
-      if (d.del === 'reply') { await run(sb.from('replies').delete().eq('id', +d.id)); await reReply(); return show(st.screen, true); }
+      if (d.del === 'reply') { await run(sb.from('replies').delete().eq('id', +d.id)); if (st.to === +d.id) st.to = null; await reReply(); return show(st.screen, true); }
       if (d.del === 'photo') { const p = st.photos.find((x) => x.id === st.cur); await run(sb.from('photos').delete().eq('id', p.id)); await sb.storage.from('album').remove([p.path + '.jpg', p.path + '_s.jpg']); await loadPhotos(); return show('album'); }
       await run(sb.from(d.del === 'post' ? 'posts' : 'notices').delete().eq('id', st.cur)); await load(); goBack(); });
   }
@@ -320,7 +354,7 @@ root.addEventListener('drop', (e) => { if (e.target.closest && e.target.closest(
 root.addEventListener('input', (e) => { if (e.target.id === 'body' && !e.target.textContent && e.target.querySelectorAll('br').length < 2) e.target.innerHTML = ''; if (e.target.id === 'name') { st.apply.name = e.target.value; const c = root.querySelector('.cta'); c.classList.toggle('off', !!missing()); c.textContent = applyText(); } });
 root.addEventListener('change', (e) => { if (e.target.id === 'files') pickFiles(e.target.files); if (e.target.id === 'pdate') st.upDate = e.target.value; });
 root.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('label.cta')) { e.preventDefault(); e.target.querySelector('input').click(); } });
-root.addEventListener('submit', (e) => { e.preventDefault(); const i = root.querySelector('#say'), body = i.value.trim(); if (!body) return; act(async () => { await run(sb.from('replies').insert({ [st.screen === 'one' ? 'notice_id' : 'post_id']: st.cur, body })); await reReply(); show(st.screen); const s = root.querySelector('.scroll'); s.scrollTop = s.scrollHeight; }); });
+root.addEventListener('submit', (e) => { e.preventDefault(); const i = root.querySelector('#say'), body = i.value.trim(); if (!body) return; act(async () => { const to = st.to; await run(sb.from('replies').insert({ [st.screen === 'one' ? 'notice_id' : 'post_id']: st.cur, body, ...(to ? { parent_id: to } : {}) })); await reReply(); st.to = null; i.value = ''; show(st.screen, true); const s = root.querySelector('.scroll'), k = to && root.querySelector(`[data-r="${to}"] .kids .reply:last-child`); if (k) k.scrollIntoView({ block: 'nearest' }); else s.scrollTop = s.scrollHeight; }); });
 addEventListener('popstate', () => { deep = false; if (st.open) return curtain(0); if (!me || me.status !== 'in' || st.screen === 'home') return; goBack(); });
 const update = async () => { try {
   const v = (await (await fetch('version.json?' + Date.now(), { cache: 'no-store' })).json()).v;
@@ -341,7 +375,8 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && me
   await new Promise((r) => setTimeout(r, rest));
   if (!session) { show('login'); if (fail) toast(fail); return; }
   uid = session.user.id;
-  const start = async () => { try { await enter(true); } catch (e) { console.error(e); toast('인터넷 연결을 확인해 주세요'); setTimeout(start, 4000); } };
+  const nid = +(/^#n=(\d+)$/.exec(location.hash) || [])[1]; if (nid) history.replaceState(null, '', location.pathname);
+  const start = async () => { try { await enter(true); if (nid) openNotice(nid).catch(() => {}); if (belled()) subscribe().catch(console.warn); setTimeout(() => getKey().catch(() => {}), 1500); } catch (e) { console.error(e); toast('인터넷 연결을 확인해 주세요'); setTimeout(start, 4000); } };
   start();
 })();
 })();
