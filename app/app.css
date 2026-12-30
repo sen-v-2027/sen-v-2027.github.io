@@ -194,3 +194,8 @@ textarea{caret-color:#1450E0}
 .meta .mini svg:first-child{margin-left:0}.meta .gap{width:6px}
 .cta.inl{min-height:56px;padding:0;margin-top:28px}.cta.inl+.big5{margin-top:10px}
 .cnt{display:flex!important;align-items:center;gap:5px;margin:0 0 0 8px!important}
+.nav{padding-bottom:0}
+.nav nav{margin-bottom:env(safe-area-inset-bottom)}
+.nav .plus{height:auto;padding-bottom:env(safe-area-inset-bottom)}
+.nav .none{background:none}
+.pin .mini svg{outline:none;background:#fff;box-shadow:0 0 0 1.5px #fff}

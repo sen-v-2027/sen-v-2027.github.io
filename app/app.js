@@ -6,7 +6,7 @@ const KAKAO = '8ecac223ed14c3716a765cd89010d16a';
 const REDIRECT = 'https://sen-v-2027.github.io/app/';
 const sb = supabase.createClient(URL_, KEY, { auth: { detectSessionInUrl: false, flowType: 'implicit' } });
 const root = document.getElementById('app'), toastEl = document.getElementById('toast');
-const T0 = Date.now(), VER = 13;
+const T0 = Date.now(), VER = 14;
 try { localStorage.removeItem('senv-look'); } catch (e) {}
 
 const N = { phys: '물리', chem: '화학', bio: '생명' }, TEAMS = ['phys', 'chem', 'bio'];
@@ -77,7 +77,7 @@ const load = async () => {
 const loadReplies = async (id, c = 'post_id') => { st.replies = await run(sb.from('replies').select('*,reactions(kind,user_id)').eq(c, id).order('created_at')); };
 const reReply = async () => { const n = st.screen === 'one'; await loadReplies(st.cur, n ? 'notice_id' : 'post_id'); const x = n ? st.notices.find((y) => y.id === st.cur) : post(st.cur); if (x) x.count = st.replies.length; };
 
-const nav = (cur) => `<div class="nav"><nav aria-label="메뉴">${[['home', '홈'], ['feed', '아이디어'], ['team', '팀'], ['notice', '공지']].map(([k, n]) => `<button data-go="${k === 'team' ? st.space : k}"${cur === k || (k === 'team' && cur === 'study') ? ' aria-current="page"' : ''}>${n}</button>`).join('')}</nav>${!canWrite(cur) ? '' : '<button class="plus" data-go="write" aria-label="쓰기"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="3.2" aria-hidden="true"><path d="M14 3V25M3 14H25"/></svg></button>'}</div>`;
+const nav = (cur) => `<div class="nav"><nav aria-label="메뉴">${[['home', '홈'], ['feed', '아이디어'], ['team', '팀'], ['notice', '공지']].map(([k, n]) => `<button data-go="${k === 'team' ? st.space : k}"${cur === k || (k === 'team' && cur === 'study') ? ' aria-current="page"' : ''}>${n}</button>`).join('')}</nav>${!canWrite(cur) ? '<span class="plus none"></span>' : '<button class="plus" data-go="write" aria-label="쓰기"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="3.2" aria-hidden="true"><path d="M14 3V25M3 14H25"/></svg></button>'}</div>`;
 const B0 = '\uE000', B1 = '\uE001', L0 = '\uE002', L1 = '\uE003', MK = /[\uE000-\uE003]/g;
 const rich = (t) => { let b = false, l = false; return String(t || '').split(/([\uE000-\uE003])/).map((x) => { if (x === B0) b = true; else if (x === B1) b = false; else if (x === L0) l = true; else if (x === L1) l = false; else if (x) { let h = esc(x); if (l) h = `<font size="5">${h}</font>`; return b ? `<b>${h}</b>` : h; } return ''; }).join(''); };
 const unrich = (el) => {
@@ -192,10 +192,11 @@ const pickFiles = async (files) => {
 };
 const uuid = () => { const h = hex(16); return [h.slice(0, 8), h.slice(8, 12), h.slice(12, 16), h.slice(16, 20), h.slice(20)].join('-'); };
 const reel = () => { const el = root.querySelector('.reel'), at = el.querySelector(`[data-id="${st.cur}"]`); if (!el) return; el.scrollLeft = at ? at.offsetLeft : 0; let t; el.addEventListener('scroll', () => { clearTimeout(t); t = setTimeout(() => { const p = st.photos[Math.round(el.scrollLeft / el.clientWidth)]; if (!p || p.id === st.cur || st.screen !== 'photo') return; st.cur = p.id; st.sure = ''; root.querySelector('.cap').innerHTML = photoCap(p); root.querySelector('.top').innerHTML = BACK + (p.author_id === uid || isTop() ? del('photo') : ''); }, 90); }); };
+const tint = (c) => { const m = document.querySelector('meta[name=theme-color]'); if (m.content !== c) m.content = c; document.body.style.background = c === '#FFFFFF' ? '' : c; };
 const PARENT = { album: 'home', photo: 'album', upload: 'album', one: 'notice', me: 'home', admin: 'me', join: 'post' };
 const show = (screen, keep) => {
   const old = root.querySelector('.scroll'), y = keep && old ? old.scrollTop : 0, said = keep && (root.querySelector('#say') || {}).value; if (screen !== 'post' && screen !== 'one') st.pick = null;
-  st.screen = screen; st.open = false; st.p = 0; pull = null; ['--p', '--d', '--e'].forEach((k) => root.style.removeProperty(k)); root.innerHTML = V[screen]();
+  st.screen = screen; st.open = false; st.p = 0; pull = null; ['--p', '--d', '--e'].forEach((k) => root.style.removeProperty(k)); root.innerHTML = V[screen](); tint(screen === 'home' || screen === 'load' ? '#1450E0' : screen === 'photo' ? '#14181F' : screen === 'login' ? '#1450E0' : '#FFFFFF');
   const s = root.querySelector('.scroll'); if (s && y) s.scrollTop = y; if (said && root.querySelector('#say')) root.querySelector('#say').value = said;
   if (!deep && me && me.status === 'in' && screen !== 'home') { history.pushState(null, ''); deep = true; }
 };
