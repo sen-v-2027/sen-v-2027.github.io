@@ -6,7 +6,7 @@ const KAKAO = '8ecac223ed14c3716a765cd89010d16a';
 const REDIRECT = 'https://sen-v-2027.github.io/app/';
 const sb = supabase.createClient(URL_, KEY, { auth: { detectSessionInUrl: false, flowType: 'implicit' } });
 const root = document.getElementById('app'), toastEl = document.getElementById('toast');
-const T0 = Date.now(), VER = 18;
+const T0 = Date.now(), VER = 19;
 try { localStorage.removeItem('senv-look'); } catch (e) {}
 
 const N = { phys: '물리', chem: '화학', bio: '생명' }, TEAMS = ['phys', 'chem', 'bio'];
@@ -78,7 +78,7 @@ const load = async () => {
 const loadReplies = async (id, c = 'post_id') => { st.replies = await run(sb.from('replies').select('*,reactions(kind,user_id)').eq(c, id).order('created_at')); };
 const reReply = async () => { const n = st.screen === 'one'; await loadReplies(st.cur, n ? 'notice_id' : 'post_id'); const x = n ? st.notices.find((y) => y.id === st.cur) : post(st.cur); if (x) x.count = st.replies.length; };
 
-const nav = (cur) => `<div class="nav"><nav aria-label="메뉴">${[['home', '홈'], ['feed', '아이디어'], ['team', '팀'], ['notice', '공지']].map(([k, n]) => `<button data-go="${k === 'team' ? st.space : k}"${cur === k || (k === 'team' && cur === 'study') ? ' aria-current="page"' : ''}>${n}</button>`).join('')}</nav>${!canWrite(cur) ? '<span class="plus none"></span>' : '<button class="plus" data-go="write" aria-label="쓰기"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="3.2" aria-hidden="true"><path d="M14 3V25M3 14H25"/></svg></button>'}</div>`;
+const nav = (cur) => `<div class="nav"><nav aria-label="메뉴">${[['home', '홈'], ['feed', '아이디어'], ['team', '팀'], ['notice', '공지']].map(([k, n]) => `<button data-go="${k === 'team' ? st.space : k}"${cur === k || (k === 'team' && cur === 'study') ? ' aria-current="page"' : ''}>${n}</button>`).join('')}</nav>${!canWrite(cur) ? '<button class="plus none" data-do="locked" aria-disabled="true" aria-label="쓰기"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="3.2" aria-hidden="true"><path d="M14 3V25M3 14H25"/></svg></button>' : '<button class="plus" data-go="write" aria-label="쓰기"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="3.2" aria-hidden="true"><path d="M14 3V25M3 14H25"/></svg></button>'}</div>`;
 const B0 = '\uE000', B1 = '\uE001', L0 = '\uE002', L1 = '\uE003', MK = /[\uE000-\uE003]/g;
 const rich = (t) => { let b = false, l = false; return String(t || '').split(/([\uE000-\uE003])/).map((x) => { if (x === B0) b = true; else if (x === B1) b = false; else if (x === L0) l = true; else if (x === L1) l = false; else if (x) { let h = esc(x); if (l) h = `<font size="5">${h}</font>`; return b ? `<b>${h}</b>` : h; } return ''; }).join(''); };
 const unrich = (el) => {
@@ -265,6 +265,7 @@ const finishLogin = async (q) => {
 const logout = async () => { await silence().catch(() => {}); await sb.auth.signOut({ scope: 'local' }); me = null; uid = null; try { localStorage.removeItem('senv-urls'); } catch (e) {} Object.keys(urls).forEach((k) => delete urls[k]); Object.assign(st, { posts: [], notices: [], people: [], replies: [], photos: [], up: [], members: [], apply: { name: '', team: '', gi: 0 } }); history.replaceState(null, '', location.pathname); show('login'); };
 
 const DO = {
+  locked: () => toast(st.screen === 'notice' ? '공지는 동장, 부동장, 팀장이 올려요' : !room() ? '참여하는 내신 스터디가 아직 없어요' : st.month % 2 ? '심화 글은 동장, 부동장, 그 팀의 팀장이 올려요' : '내신 글은 동장, 부동장이 올려요'),
   bell: () => act(async () => {
     const s = st.screen; if (belled()) { await silence(); return show(s, true); }
     if (!pushy) return toast(/iPhone|iPad|Macintosh/.test(navigator.userAgent) ? '홈 화면에 추가한 앱에서 켤 수 있어요' : '크롬에서 열면 켤 수 있어요');

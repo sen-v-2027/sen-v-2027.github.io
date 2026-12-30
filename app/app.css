@@ -197,7 +197,7 @@ textarea{caret-color:#1450E0}
 .nav{padding-bottom:0}
 .nav nav{margin-bottom:env(safe-area-inset-bottom)}
 .nav .plus{height:auto;padding-bottom:env(safe-area-inset-bottom)}
-.nav .none{background:none}
+.nav .none{background:#E3E7EC;color:#7C8694}
 .pin .mini svg{outline:none;background:#fff;box-shadow:0 0 0 1.5px #fff}
 .mark{flex:none}
 .tabs.sp button{font-size:21px;min-width:44px}
