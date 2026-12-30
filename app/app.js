@@ -6,7 +6,7 @@ const KAKAO = '8ecac223ed14c3716a765cd89010d16a';
 const REDIRECT = 'https://sen-v-2027.github.io/app/';
 const sb = supabase.createClient(URL_, KEY, { auth: { detectSessionInUrl: false, flowType: 'implicit' } });
 const root = document.getElementById('app'), toastEl = document.getElementById('toast');
-const T0 = Date.now(), VER = 20;
+const T0 = Date.now(), VER = 21;
 try { localStorage.removeItem('senv-look'); } catch (e) {}
 
 const N = { phys: '물리', chem: '화학', bio: '생명' }, TEAMS = ['phys', 'chem', 'bio'];
@@ -16,7 +16,7 @@ const kst = () => new Date(Date.now() + 9 * 36e5);
 const schoolYear = () => { const d = kst(); return Math.max(2027, d.getUTCFullYear() - (d.getUTCMonth() < 2 ? 1 : 0)); };
 const grade = (gi) => schoolYear() - 2008 - gi;
 const giOf = (g) => schoolYear() - 2008 - g;
-const st = { screen: 'load', tab: 'all', space: 'team', month: Math.min(7, Math.max(3, kst().getUTCMonth() + 1)), room: '', posts: [], notices: [], replies: [], photos: [], up: [], upCap: '', upDate: '', people: [], members: [], to: null, adminTab: 'wait', sure: '', back: 'home', apply: { name: '', team: '', gi: 0 } };
+const st = { screen: 'load', tab: 'all', space: 'team', month: Math.min(7, Math.max(3, kst().getUTCMonth() + 1)), room: '', posts: [], notices: [], replies: [], photos: [], up: [], upCap: '', upDate: '', people: [], members: [], to: null, adminTab: 'wait', sure: '', gen: 0, back: 'home', apply: { name: '', team: '', gi: 0 } };
 let me = null, uid = null, busy = false, deep = false;
 
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -123,6 +123,10 @@ const spaces = (cur) => `<div class="top">${HOMEMARK}<div class="tabs lg sp">${[
 const board = (all, r, s) => all.filter((p) => p.pinned).map((p) => `<button class="pin" data-post="${p.id}"><b>${esc(p.title)}</b><span>${by(p, r)}</span></button>`).join('') + `<div style="margin-top:18px">${all.filter((p) => !p.pinned).map((p) => card(p, 1)).join('') || (all.length ? '' : `<p class="empty">${canWrite(s) ? '첫 글을 남겨 보세요' : '아직 글이 없어요'}</p>`)}</div>`;
 const RANK = { head: 0, vice: 1, lead: 2, member: 3 };
 const byTeam = (l, own) => (own ? [me.team, ...TEAMS.filter((t) => t !== me.team)] : TEAMS).map((t) => [t, l.filter((p) => p.team === t).sort((a, b) => RANK[a.role] - RANK[b.role] || a.gi - b.gi || a.name.localeCompare(b.name, 'ko'))]).filter((x) => x[1].length);
+const gens = (l) => [...new Set([giOf(3), giOf(2), giOf(1), ...l.map((p) => p.gi)])].sort((a, b) => a - b);
+const genOf = (l) => st.gen ? l.filter((p) => p.gi === st.gen) : l;
+const genTabs = (l) => `<div class="tabs gens" role="group" aria-label="기수">${[0, ...gens(l)].map((g) => `<button aria-pressed="${st.gen === g}" data-gen="${g}">${g ? g + '기' : '전체'}</button>`).join('')}</div>`;
+const noGen = () => `<p class="empty">${st.gen ? st.gen + '기 부원이 아직 없어요' : '아직 부원이 없어요'}</p>`;
 const squad = (t, l, f) => `<section class="squad"><h2>${icon(t, 28)}<span>${N[t]}팀</span><small>${l.length}명</small></h2>${l.map(f).join('')}</section>`;
 const waiting = () => st.people.filter((p) => p.status === 'wait').length + st.people.filter((p) => p.study === 'ask').length;
 
@@ -158,12 +162,12 @@ const V = {
     return `<div class="screen"><div class="top">${BACK}</div><div class="scroll">${g.map((x) => `<section class="day"><h2>${dayOf(x.d)}</h2><div class="ph n${Math.min(3, x.l.length)}">${x.l.map((p) => `<button data-photo="${p.id}" aria-label="${esc(`${dayOf(p.taken_on)} 사진${p.caption ? ', ' + p.caption : ''}`)}"><img src="${esc(url(p, 1))}" alt="" loading="lazy"${x.l.length === 1 ? ` style="aspect-ratio:${Math.max(.8, Math.min(1.8, p.w / p.h))}"` : ''}></button>`).join('')}</div></section>`).join('') || '<p class="empty">첫 사진을 올려 보세요</p>'}</div><label class="cta" tabindex="0" role="button"><svg width="24" height="24" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="3.2" aria-hidden="true"><path d="M14 3V25M3 14H25"/></svg>사진 올리기<input type="file" id="files" accept="image/*" multiple hidden></label></div>`; },
   photo: () => { const p = st.photos.find((x) => x.id === st.cur); if (!p) return V.album(); return `<div class="screen dark"><div class="top">${BACK}${p.author_id === uid || isTop() ? del('photo') : ''}</div><div class="reel" tabindex="0" aria-label="사진">${st.photos.map((x) => `<div data-id="${x.id}"><img src="${esc(url(x))}" alt="${esc(x.caption || dayOf(x.taken_on) + ' 사진')}" loading="lazy" width="${x.w}" height="${x.h}"></div>`).join('')}</div><div class="cap">${photoCap(p)}</div></div>`; },
   upload: () => `<div class="screen"><div class="top">${BACK}</div><div class="scroll"><div class="ph n${Math.min(3, st.up.length)}" style="margin-bottom:28px">${st.up.map((u) => `<div><img src="${u.src}" alt=""></div>`).join('')}</div><input type="date" class="field" id="pdate" aria-label="찍은 날짜" min="2015-01-01" max="${kst().toISOString().slice(0, 10)}" value="${st.upDate || st.up[0].date}"><input class="field" id="pcap" aria-label="한마디" placeholder="한마디" maxlength="200" autocomplete="off" value="${esc(st.upCap)}"></div><button class="cta" data-do="upload">올리기</button></div>`,
-  members: () => `<div class="screen"><div class="top">${BACK}</div><div class="scroll">${byTeam(st.members, 1).map(([t, l]) => squad(t, l, (p) => `<div class="mate"><b>${esc(p.name)}</b><span>${p.gi}기${p.role === 'member' ? '' : ', ' + ROLE[p.role]}</span></div>`)).join('')}</div></div>`,
+  members: () => `<div class="screen"><div class="top">${BACK}</div>${genTabs(st.members)}<div class="scroll">${byTeam(genOf(st.members), 1).map(([t, l]) => squad(t, l, (p) => `<div class="mate"><b>${esc(p.name)}</b><span>${p.gi}기${p.role === 'member' ? '' : ', ' + ROLE[p.role]}</span></div>`)).join('') || noGen()}</div></div>`,
   me: () => `<div class="screen"><div class="top">${BACK}</div><div class="scroll"><h1 class="big">${esc(me.name)}</h1><div class="who" style="margin-top:14px;font-size:17px">${icon(me.team, 26)}<span>${by(me)}, ${ROLE[me.role]}</span></div><div class="mine"><button data-go="members" class="item"><b>부원</b><b>${st.members.length}</b></button>${pkey ? `<button data-do="bell" class="item" role="switch" aria-checked="${belled()}"><b>공지 알림</b><i class="sw"></i></button>` : ''}${isHead() ? `<button data-go="admin" class="item"><b>동장 관리</b><b style="color:#1450E0">${waiting() || ''}</b></button>` : ''}</div></div><div style="padding:0 24px 28px;display:flex;gap:24px"><button class="link" data-do="logout">로그아웃</button>${isHead() ? '' : `<button class="link${st.sure === 'leave' ? ' red' : ''}" data-do="leave">${st.sure === 'leave' ? '정말 탈퇴' : '탈퇴'}</button>`}</div></div>`,
   admin: () => {
     const w = st.people.filter((p) => p.status === 'wait'), m = st.people.filter((p) => p.status === 'in'), s = m.filter((p) => p.study === 'ask'), t = st.adminTab, l = { wait: w, study: s, mem: m }[t];
-    return `<div class="screen"><div class="top">${BACK}</div><div class="tabs lg" style="padding:8px 24px 0">${[['wait', '가입', w], ['study', '스터디', s], ['mem', '부원', m]].map(([k, n, a]) => `<button aria-pressed="${t === k}" data-atab="${k}">${n} ${a.length}</button>`).join('')}</div><div class="scroll">${((f) => t === 'mem' ? byTeam(l).map(([k, a]) => squad(k, a, f)).join('') : l.map(f).join(''))((p) => { const no = st.sure === p.id, x = grade(p.gi) === 2 ? '1학년 멘토' : '1학년 스터디 참여';
-      return `<div class="adm"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><div><div style="font-size:24px;font-weight:var(--b);letter-spacing:-.035em">${esc(p.name)}</div><div class="who" style="margin-top:6px">${t === 'mem' ? '' : icon(p.team)}<span>${t === 'mem' ? p.gi + '기' : by(p)}${p.role === 'head' && t === 'mem' ? ', 동장' : ''}${t === 'study' || (t === 'mem' && p.study === 'in') ? ', ' + x : ''}</span></div></div>${t === 'mem' && p.id !== uid ? `<button class="link${no ? ' red' : ''}" style="text-decoration:none;font-size:15px" data-no="${p.id}">${no ? '정말 내보내기' : '내보내기'}</button>` : ''}</div>${t === 'mem' ? (p.role === 'head' ? '' : `<div class="grid3" style="margin-top:14px;gap:8px">${['member', 'lead', 'vice'].map((r) => chip(p.role === r, `data-role="${r}" data-id="${p.id}" style="padding:0;font-size:15px"`, ROLE[r])).join('')}</div>${p.study === 'in' ? `<button class="link" style="font-size:15px;margin-top:6px" data-unstudy="${p.id}">${x} 끝내기</button>` : ''}`) : `<div style="margin-top:16px;display:grid;grid-template-columns:2fr 1fr;gap:10px"><button class="go" data-ok="${p.id}">승인</button><button class="chip${no ? ' red' : ''}" style="min-height:50px;padding:0" data-no="${p.id}">${no ? '정말 거절' : '거절'}</button></div>`}</div>`; }) || `<p class="empty">${t === 'mem' ? '아직 부원이 없어요' : '새 신청이 없어요'}</p>`}</div></div>`;
+    return `<div class="screen"><div class="top">${BACK}</div><div class="tabs lg" style="padding:8px 24px 0">${[['wait', '가입', w], ['study', '스터디', s], ['mem', '부원', m]].map(([k, n, a]) => `<button aria-pressed="${t === k}" data-atab="${k}">${n} ${a.length}</button>`).join('')}</div>${t === 'mem' ? genTabs(m) : ''}<div class="scroll">${((f) => t === 'mem' ? byTeam(genOf(l)).map(([k, a]) => squad(k, a, f)).join('') : l.map(f).join(''))((p) => { const no = st.sure === p.id, x = grade(p.gi) === 2 ? '1학년 멘토' : '1학년 스터디 참여';
+      return `<div class="adm"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><div><div style="font-size:24px;font-weight:var(--b);letter-spacing:-.035em">${esc(p.name)}</div><div class="who" style="margin-top:6px">${t === 'mem' ? '' : icon(p.team)}<span>${t === 'mem' ? p.gi + '기' : by(p)}${p.role === 'head' && t === 'mem' ? ', 동장' : ''}${t === 'study' || (t === 'mem' && p.study === 'in') ? ', ' + x : ''}</span></div></div>${t === 'mem' && p.id !== uid ? `<button class="link${no ? ' red' : ''}" style="text-decoration:none;font-size:15px" data-no="${p.id}">${no ? '정말 내보내기' : '내보내기'}</button>` : ''}</div>${t === 'mem' ? (p.role === 'head' ? '' : `<div class="grid3" style="margin-top:14px;gap:8px">${['member', 'lead', 'vice'].map((r) => chip(p.role === r, `data-role="${r}" data-id="${p.id}" style="padding:0;font-size:15px"`, ROLE[r])).join('')}</div>${p.study === 'in' ? `<button class="link" style="font-size:15px;margin-top:6px" data-unstudy="${p.id}">${x} 끝내기</button>` : ''}`) : `<div style="margin-top:16px;display:grid;grid-template-columns:2fr 1fr;gap:10px"><button class="go" data-ok="${p.id}">승인</button><button class="chip${no ? ' red' : ''}" style="min-height:50px;padding:0" data-no="${p.id}">${no ? '정말 거절' : '거절'}</button></div>`}</div>`; }) || (t === 'mem' ? noGen() : '<p class="empty">새 신청이 없어요</p>')}</div></div>`;
   }
 };
 const tools = (k, mine, extra = '') => mine || extra || isHead() ? `<div style="display:flex;gap:20px">${extra}${mine ? '<button class="link" data-do="edit">고치기</button>' : ''}${mine || isHead() ? del(k) : ''}</div>` : '';
@@ -303,7 +307,8 @@ const go = (t) => {
   if (t === 'back') return goBack();
   if (t.startsWith('one:')) { const id = +t.slice(4); return act(async () => { await loadReplies(id, 'notice_id'); st.cur = id; st.pick = st.to = null; show('one'); }); }
   if (t === 'write') { st.back = ['team', 'study', 'notice'].includes(st.screen) ? st.screen : 'feed'; st.edit = null; st.pin = false; st.dTitle = st.dBody = ''; show('write'); root.querySelector('#title').focus(); return; }
-  if (t === 'members') st.mfrom = st.screen;
+  if (t === 'members') { st.mfrom = st.screen; st.gen = 0; }
+  if (t === 'admin') st.gen = 0;
   if (t === 'join') { st.other = null; return show('join'); }
   if (t === 'team' && st.screen === 'home') st.troom = '';
   if (t === 'team' || t === 'study') st.space = t;
@@ -328,6 +333,7 @@ root.addEventListener('click', (e) => {
   if (d.gi) { st.apply.gi = +d.gi; return show('apply', true); }
   if (d.other) { st.other = +d.other; show('join'); return root.querySelector('#title').focus(); }
   if (d.pin !== undefined) { keepDraft(); st.pin = !!d.pin; return show('write'); }
+  if (d.gen) { st.gen = +d.gen; st.sure = ''; return show(st.screen); }
   if (d.atab) { st.adminTab = d.atab; st.sure = ''; return show('admin'); }
   if (d.del) {
     const key = d.del + d.id; if (st.sure !== key) { st.sure = key; if (st.screen === 'photo') { b.outerHTML = del('photo'); return; } return show(st.screen, true); }

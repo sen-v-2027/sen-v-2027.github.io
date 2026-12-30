@@ -225,3 +225,6 @@ textarea{caret-color:#1450E0}
 .reply .gone{color:#5A6473;margin:0}
 .say .x{width:52px;background:none;color:#4A5360}.say .x+input{padding-left:0}
 .tabs.lg+.scroll{padding-top:26px}
+.gens{flex:none;padding:6px 24px 0;gap:22px;overflow-x:auto;scrollbar-width:none}.gens::-webkit-scrollbar{display:none}
+.gens button{flex:none;font-size:19px}
+.gens+.scroll{padding-top:20px}
