@@ -7,9 +7,9 @@ const REDIRECT = 'https://sen-v-2027.github.io/app/';
 const sb = supabase.createClient(URL_, KEY, { auth: { detectSessionInUrl: false, flowType: 'implicit' } });
 const root = document.getElementById('app'), toastEl = document.getElementById('toast');
 const T0 = Date.now();
-const look = Object.assign({ font: 'sans', size: 'm', weight: 'mid' }, (() => { try { return JSON.parse(localStorage.getItem('senv-look')) || {}; } catch (e) { return {}; } })());
+const look = Object.assign({ size: 'm', weight: 'mid' }, (() => { try { return JSON.parse(localStorage.getItem('senv-look')) || {}; } catch (e) { return {}; } })());
 const setLook = () => { Object.assign(document.documentElement.dataset, look); try { localStorage.setItem('senv-look', JSON.stringify(look)); } catch (e) {} };
-setLook();
+delete look.font; setLook();
 
 const N = { phys: '물리', chem: '화학', bio: '생명' }, TEAMS = ['phys', 'chem', 'bio'];
 const ROLE = { member: '부원', lead: '팀장', vice: '부동장', head: '동장' };
@@ -108,8 +108,8 @@ const V = {
 };
 const del = (k, id = '') => { const key = k + id, on = st.sure === key; return `<button class="link${on ? ' red' : ''}" data-del="${k}" data-id="${id}">${on ? '정말 지우기' : '지우기'}</button>`; };
 
-const typePanel = () => { const row = (k, name, l) => `<div class="grid3" role="group" aria-label="${name}"${l.length === 2 ? ' style="grid-template-columns:1fr 1fr"' : ''}>${l.map(([v, t, s, a]) => `<button class="chip" aria-pressed="${look[k] === v}" aria-label="${name} ${a || t}" data-look="${k}" data-v="${v}" style="${s}">${t}</button>`).join('')}</div>`;
-  return `<div class="type">${row('font', '글씨체', [['sans', '고딕', "font-family:'Wanted Sans Variable',sans-serif"], ['serif', '명조', "font-family:'Noto Serif KR Variable',serif"]])}${row('size', '글씨 크기', [['s', '가', 'font-size:16px', '작게'], ['m', '가', 'font-size:21px', '보통'], ['l', '가', 'font-size:27px', '크게']])}${row('weight', '글씨 굵기', [['light', '일반', 'font-weight:400'], ['mid', '보통', 'font-weight:600'], ['bold', '볼드', 'font-weight:800']])}</div>`; };
+const typePanel = () => { const row = (k, name, l) => `<div class="grid3" role="group" aria-label="${name}">${l.map(([v, t, s, a]) => `<button class="chip" aria-pressed="${look[k] === v}" aria-label="${name} ${a || t}" data-look="${k}" data-v="${v}" style="${s}">${t}</button>`).join('')}</div>`;
+  return `<div class="type">${row('size', '글씨 크기', [['s', '가', 'font-size:16px', '작게'], ['m', '가', 'font-size:21px', '보통'], ['l', '가', 'font-size:27px', '크게']])}${row('weight', '글씨 굵기', [['light', '일반', 'font-weight:400'], ['mid', '보통', 'font-weight:600'], ['bold', '볼드', 'font-weight:800']])}</div>`; };
 const PARENT = { one: 'notice', me: 'home', admin: 'me', join: 'post' };
 const show = (screen, keep) => {
   const old = root.querySelector('.scroll'), y = keep && old ? old.scrollTop : 0;

@@ -1,7 +1,6 @@
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:#ECEEF0}
 html{--fs:1;--r:400;--m:600;--b:700;--font:'Wanted Sans Variable','Wanted Sans',sans-serif}
-html[data-font=serif]{--font:'Noto Serif KR Variable',serif}
 html[data-size=s]{--fs:.9}html[data-size=l]{--fs:1.16}
 html[data-weight=light]{--r:400;--m:500;--b:500}html[data-weight=bold]{--r:600;--m:700;--b:800}
 b{font-weight:var(--b)}h1{font-weight:var(--b)}
