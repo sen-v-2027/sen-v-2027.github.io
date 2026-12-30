@@ -1,6 +1,6 @@
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;overscroll-behavior:none;background:#ECEEF0}
-html{--r:400;--m:600;--b:700;--font:'Wanted Sans Variable','Wanted Sans',sans-serif}
+html{--r:400;--m:600;--b:700;--font:'IBM Plex Sans KR',sans-serif}
 b{font-weight:var(--b)}h1{font-weight:var(--b)}
 body{font-family:var(--font);font-weight:var(--r);color:#14181F;-webkit-text-size-adjust:100%;word-break:keep-all;overflow-wrap:anywhere;-webkit-tap-highlight-color:transparent}
 #app{--w:min(100vw,480px);width:var(--w);height:100vh;height:100dvh;margin:0 auto;background:#fff;position:relative;overflow:hidden}
@@ -199,3 +199,5 @@ textarea{caret-color:#1450E0}
 .nav .plus{height:auto;padding-bottom:env(safe-area-inset-bottom)}
 .nav .none{background:none}
 .pin .mini svg{outline:none;background:#fff;box-shadow:0 0 0 1.5px #fff}
+.mark{flex:none}
+.tabs.sp button{font-size:21px;min-width:44px}
