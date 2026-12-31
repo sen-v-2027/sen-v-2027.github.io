@@ -228,3 +228,7 @@ textarea{caret-color:#1450E0}
 .gens{flex:none;padding:6px 24px 0;gap:22px;overflow-x:auto;scrollbar-width:none}.gens::-webkit-scrollbar{display:none}
 .gens button{flex:none;font-size:19px}
 .gens+.scroll{padding-top:20px}
+.bin{padding:18px 0 8px;border-bottom:1px solid #D5DAE1}
+.bin .who{justify-content:space-between}.bin small{font-size:15px;color:#4A5360}
+.bin>b{display:block;margin-top:6px;font-size:21px;line-height:1.35;letter-spacing:-.035em;overflow-wrap:anywhere}
+.bin>div:last-child{display:flex;gap:22px}.bin .link{text-decoration:none;font-weight:700}.bin .blue{color:#1450E0}

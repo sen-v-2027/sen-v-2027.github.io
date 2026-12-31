@@ -6,7 +6,7 @@ const KAKAO = '8ecac223ed14c3716a765cd89010d16a';
 const REDIRECT = 'https://sen-v-2027.github.io/app/';
 const sb = supabase.createClient(URL_, KEY, { auth: { detectSessionInUrl: false, flowType: 'implicit' } });
 const root = document.getElementById('app'), toastEl = document.getElementById('toast');
-const T0 = Date.now(), VER = 21;
+const T0 = Date.now(), VER = 22;
 try { localStorage.removeItem('senv-look'); } catch (e) {}
 
 const N = { phys: '물리', chem: '화학', bio: '생명' }, TEAMS = ['phys', 'chem', 'bio'];
@@ -16,7 +16,7 @@ const kst = () => new Date(Date.now() + 9 * 36e5);
 const schoolYear = () => { const d = kst(); return Math.max(2027, d.getUTCFullYear() - (d.getUTCMonth() < 2 ? 1 : 0)); };
 const grade = (gi) => schoolYear() - 2008 - gi;
 const giOf = (g) => schoolYear() - 2008 - g;
-const st = { screen: 'load', tab: 'all', space: 'team', month: Math.min(7, Math.max(3, kst().getUTCMonth() + 1)), room: '', posts: [], notices: [], replies: [], photos: [], up: [], upCap: '', upDate: '', people: [], members: [], to: null, adminTab: 'wait', sure: '', gen: 0, back: 'home', apply: { name: '', team: '', gi: 0 } };
+const st = { screen: 'load', tab: 'all', space: 'team', month: Math.min(7, Math.max(3, kst().getUTCMonth() + 1)), room: '', posts: [], notices: [], replies: [], photos: [], up: [], upCap: '', upDate: '', people: [], members: [], trash: [], to: null, adminTab: 'wait', sure: '', gen: 0, back: 'home', apply: { name: '', team: '', gi: 0 } };
 let me = null, uid = null, busy = false, deep = false;
 
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -69,11 +69,11 @@ const loadMe = async () => { const r = await run(sb.from('profiles').select('*')
 const load = async () => {
   const jobs = [
     run(sb.from('posts').select('*,replies!replies_post_id_fkey(count),reactions!reactions_post_id_fkey(kind,user_id)').order('created_at', { ascending: false }).limit(500)),
-    run(sb.rpc('list_notices')), run(sb.rpc('list_members'))];
+    run(sb.rpc('list_notices')), run(sb.rpc('list_members')), run(sb.rpc('list_trash'))];
   if (isHead()) jobs.push(run(sb.from('profiles').select('*').order('created_at')));
-  const [p, n, l, m] = await Promise.all(jobs);
+  const [p, n, l, x, m] = await Promise.all(jobs);
   st.posts = p.map((x) => ({ ...x, count: x.replies && x.replies[0] ? x.replies[0].count : 0 }));
-  st.notices = n; st.members = l; if (m) st.people = m;
+  st.notices = n; st.members = l; st.trash = x; if (m) st.people = m;
 };
 const loadReplies = async (id, c = 'post_id') => { st.replies = await run(sb.from('replies').select('*,reactions(kind,user_id)').eq(c, id).order('created_at')); };
 const reReply = async () => { const n = st.screen === 'one'; await loadReplies(st.cur, n ? 'notice_id' : 'post_id'); const x = n ? st.notices.find((y) => y.id === st.cur) : post(st.cur); if (x) x.count = st.replies.length; };
@@ -163,7 +163,9 @@ const V = {
   photo: () => { const p = st.photos.find((x) => x.id === st.cur); if (!p) return V.album(); return `<div class="screen dark"><div class="top">${BACK}${p.author_id === uid || isTop() ? del('photo') : ''}</div><div class="reel" tabindex="0" aria-label="사진">${st.photos.map((x) => `<div data-id="${x.id}"><img src="${esc(url(x))}" alt="${esc(x.caption || dayOf(x.taken_on) + ' 사진')}" loading="lazy" width="${x.w}" height="${x.h}"></div>`).join('')}</div><div class="cap">${photoCap(p)}</div></div>`; },
   upload: () => `<div class="screen"><div class="top">${BACK}</div><div class="scroll"><div class="ph n${Math.min(3, st.up.length)}" style="margin-bottom:28px">${st.up.map((u) => `<div><img src="${u.src}" alt=""></div>`).join('')}</div><input type="date" class="field" id="pdate" aria-label="찍은 날짜" min="2015-01-01" max="${kst().toISOString().slice(0, 10)}" value="${st.upDate || st.up[0].date}"><input class="field" id="pcap" aria-label="한마디" placeholder="한마디" maxlength="200" autocomplete="off" value="${esc(st.upCap)}"></div><button class="cta" data-do="upload">올리기</button></div>`,
   members: () => `<div class="screen"><div class="top">${BACK}</div>${genTabs(st.members)}<div class="scroll">${byTeam(genOf(st.members), 1).map(([t, l]) => squad(t, l, (p) => `<div class="mate"><b>${esc(p.name)}</b><span>${p.gi}기${p.role === 'member' ? '' : ', ' + ROLE[p.role]}</span></div>`)).join('') || noGen()}</div></div>`,
-  me: () => `<div class="screen"><div class="top">${BACK}</div><div class="scroll"><h1 class="big">${esc(me.name)}</h1><div class="who" style="margin-top:14px;font-size:17px">${icon(me.team, 26)}<span>${by(me)}, ${ROLE[me.role]}</span></div><div class="mine"><button data-go="members" class="item"><b>부원</b><b>${st.members.length}</b></button>${pkey ? `<button data-do="bell" class="item" role="switch" aria-checked="${belled()}"><b>공지 알림</b><i class="sw"></i></button>` : ''}${isHead() ? `<button data-go="admin" class="item"><b>동장 관리</b><b style="color:#1450E0">${waiting() || ''}</b></button>` : ''}</div></div><div style="padding:0 24px 28px;display:flex;gap:24px"><button class="link" data-do="logout">로그아웃</button>${isHead() ? '' : `<button class="link${st.sure === 'leave' ? ' red' : ''}" data-do="leave">${st.sure === 'leave' ? '정말 탈퇴' : '탈퇴'}</button>`}</div></div>`,
+  trash: () => `<div class="screen"><div class="top">${BACK}<span class="here">휴지통</span></div><div class="scroll">${st.trash.map((x) => { const key = 'bin' + x.kind + x.id, on = st.sure === key, at = `data-kind="${x.kind}" data-bid="${x.id}"`;
+    return `<div class="bin"><div class="who"><span>${x.kind === 'notice' ? '공지' : x.kind === 'idea' ? '아이디어' : x.kind === 'team' ? ROOM[x.room] : `${x.month}월 ${ROOM[x.room]} 스터디`}${x.author_name ? ', ' + esc(x.author_name) : ''}</span><small>${x.days_left}일 남음</small></div><b>${esc(x.title)}</b><div><button class="link blue" data-bin="back" ${at}>되살리기</button><button class="link${on ? ' red' : ''}" data-bin="gone" ${at}>${on ? '정말 완전히 지우기' : '완전히 지우기'}</button></div></div>`; }).join('') || '<p class="empty">휴지통이 비어 있어요</p>'}</div></div>`,
+  me: () => `<div class="screen"><div class="top">${BACK}</div><div class="scroll"><h1 class="big">${esc(me.name)}</h1><div class="who" style="margin-top:14px;font-size:17px">${icon(me.team, 26)}<span>${by(me)}, ${ROLE[me.role]}</span></div><div class="mine"><button data-go="members" class="item"><b>부원</b><b>${st.members.length}</b></button><button data-go="trash" class="item"><b>휴지통</b><b>${st.trash.length || ''}</b></button>${pkey ? `<button data-do="bell" class="item" role="switch" aria-checked="${belled()}"><b>공지 알림</b><i class="sw"></i></button>` : ''}${isHead() ? `<button data-go="admin" class="item"><b>동장 관리</b><b style="color:#1450E0">${waiting() || ''}</b></button>` : ''}</div></div><div style="padding:0 24px 28px;display:flex;gap:24px"><button class="link" data-do="logout">로그아웃</button>${isHead() ? '' : `<button class="link${st.sure === 'leave' ? ' red' : ''}" data-do="leave">${st.sure === 'leave' ? '정말 탈퇴' : '탈퇴'}</button>`}</div></div>`,
   admin: () => {
     const w = st.people.filter((p) => p.status === 'wait'), m = st.people.filter((p) => p.status === 'in'), s = m.filter((p) => p.study === 'ask'), t = st.adminTab, l = { wait: w, study: s, mem: m }[t];
     return `<div class="screen"><div class="top">${BACK}</div><div class="tabs lg" style="padding:8px 24px 0">${[['wait', '가입', w], ['study', '스터디', s], ['mem', '부원', m]].map(([k, n, a]) => `<button aria-pressed="${t === k}" data-atab="${k}">${n} ${a.length}</button>`).join('')}</div>${t === 'mem' ? genTabs(m) : ''}<div class="scroll">${((f) => t === 'mem' ? byTeam(genOf(l)).map(([k, a]) => squad(k, a, f)).join('') : l.map(f).join(''))((p) => { const no = st.sure === p.id, x = grade(p.gi) === 2 ? '1학년 멘토' : '1학년 스터디 참여';
@@ -212,7 +214,7 @@ const reel = () => { const el = root.querySelector('.reel'), at = el.querySelect
 let tinted = '#1450E0';
 const tint = (t) => { tinted = t; const wide = innerWidth > 480, c = wide ? '#ECEEF0' : t, m = document.querySelector('meta[name=theme-color]'); if (m.content !== c) m.content = c; document.body.style.background = wide ? '' : c; };
 tint(tinted); addEventListener('resize', () => tint(tinted));
-const PARENT = { members: 'me', album: 'home', photo: 'album', upload: 'album', one: 'notice', me: 'home', admin: 'me', join: 'post' };
+const PARENT = { trash: 'me', members: 'me', album: 'home', photo: 'album', upload: 'album', one: 'notice', me: 'home', admin: 'me', join: 'post' };
 const show = (screen, keep) => {
   const old = root.querySelector('.scroll'), y = keep && old ? old.scrollTop : 0, said = keep && (root.querySelector('#say') || {}).value; if (screen !== 'post' && screen !== 'one') st.pick = st.to = null;
   st.screen = screen; st.open = false; st.p = 0; pull = null; ['--p', '--d', '--e'].forEach((k) => root.style.removeProperty(k)); root.innerHTML = V[screen](); tint(screen === 'home' || screen === 'load' ? '#1450E0' : screen === 'photo' ? '#14181F' : screen === 'login' ? '#1450E0' : '#FFFFFF');
@@ -236,7 +238,7 @@ const openNotice = async (id) => { if (!id || !me || me.status !== 'in') return;
 if (pushy) navigator.serviceWorker.addEventListener('message', (e) => { if (e.data && e.data.notice) openNotice(+e.data.notice).catch(() => {}); });
 const keepDraft = () => { const t = root.querySelector('#title'), b = root.querySelector('#body'); if (t) st.dTitle = t.value; if (b) st.dBody = unrich(b); };
 const goBack = () => { st.sure = ''; const s = st.screen; if (s === 'post') show(st.from || 'feed'); else if (s === 'write') show(st.back); else if (s === 'members') show(st.mfrom || 'me'); else if (s === 'join' && st.other) { st.other = null; show('join'); } else show(PARENT[s] || 'home'); };
-const refresh = () => load().then(() => { if (!st.open && !pull && ['home', 'feed', 'team', 'study', 'notice', 'me', 'admin', 'members'].includes(st.screen)) show(st.screen, true); }).catch(() => {});
+const refresh = () => load().then(() => { if (!st.open && !pull && ['home', 'feed', 'team', 'study', 'notice', 'me', 'admin', 'members', 'trash'].includes(st.screen)) show(st.screen, true); }).catch(() => {});
 const openPost = (id) => act(async () => { if (['home', 'feed', 'team', 'study'].includes(st.screen)) st.from = st.screen; st.cur = id; st.sure = ''; await loadReplies(id); show('post'); });
 
 const enter = async (first) => {
@@ -266,7 +268,7 @@ const finishLogin = async (q) => {
   const { data, error } = await sb.auth.signInWithIdToken({ provider: 'kakao', token: d.id_token, access_token: d.access_token, nonce: saved.nonce });
   if (error) throw error; return data.session;
 };
-const logout = async () => { await silence().catch(() => {}); await sb.auth.signOut({ scope: 'local' }); me = null; uid = null; try { localStorage.removeItem('senv-urls'); } catch (e) {} Object.keys(urls).forEach((k) => delete urls[k]); Object.assign(st, { troom: '', posts: [], notices: [], people: [], replies: [], photos: [], up: [], members: [], apply: { name: '', team: '', gi: 0 } }); history.replaceState(null, '', location.pathname); show('login'); };
+const logout = async () => { await silence().catch(() => {}); await sb.auth.signOut({ scope: 'local' }); me = null; uid = null; try { localStorage.removeItem('senv-urls'); } catch (e) {} Object.keys(urls).forEach((k) => delete urls[k]); Object.assign(st, { troom: '', posts: [], notices: [], people: [], replies: [], photos: [], up: [], members: [], trash: [], apply: { name: '', team: '', gi: 0 } }); history.replaceState(null, '', location.pathname); show('login'); };
 
 const DO = {
   locked: () => toast(st.screen === 'notice' ? '공지는 동장, 부동장, 팀장이 올려요' : st.screen === 'team' ? `${ROOM[troom()]} 글은 ${ROOM[troom()]} 부원이 올려요` : !room() ? '참여하는 내신 스터디가 아직 없어요' : st.month % 2 ? '심화 글은 동장, 부동장, 그 팀의 팀장이 올려요' : '내신 글은 동장, 부동장이 올려요'),
@@ -335,12 +337,17 @@ root.addEventListener('click', (e) => {
   if (d.pin !== undefined) { keepDraft(); st.pin = !!d.pin; return show('write'); }
   if (d.gen) { st.gen = +d.gen; st.sure = ''; return show(st.screen); }
   if (d.atab) { st.adminTab = d.atab; st.sure = ''; return show('admin'); }
+  if (d.bin) {
+    const key = 'bin' + d.kind + d.bid, a = { p_notice: d.kind === 'notice', p_id: +d.bid };
+    if (d.bin === 'gone' && st.sure !== key) { st.sure = key; return show('trash', true); }
+    return act(async () => { st.sure = ''; await run(sb.rpc(d.bin === 'back' ? 'restore_trash' : 'purge_trash', a)); await load(); show('trash', true); if (d.bin === 'back') toast('제자리로 되살렸어요'); });
+  }
   if (d.del) {
     const key = d.del + d.id; if (st.sure !== key) { st.sure = key; if (st.screen === 'photo') { b.outerHTML = del('photo'); return; } return show(st.screen, true); }
     return act(async () => { st.sure = '';
       if (d.del === 'reply') { await run(sb.from('replies').delete().eq('id', +d.id)); if (st.to === +d.id) st.to = null; await reReply(); return show(st.screen, true); }
       if (d.del === 'photo') { const p = st.photos.find((x) => x.id === st.cur); await run(sb.from('photos').delete().eq('id', p.id)); await sb.storage.from('album').remove([p.path + '.jpg', p.path + '_s.jpg']); await loadPhotos(); return show('album'); }
-      await run(sb.from(d.del === 'post' ? 'posts' : 'notices').delete().eq('id', st.cur)); await load(); goBack(); });
+      await run(sb.from(d.del === 'post' ? 'posts' : 'notices').delete().eq('id', st.cur)); await load(); goBack(); toast('휴지통으로 옮겼어요'); });
   }
   const id = d.ok || d.no || d.unstudy || d.id;
   if (id) act(async () => {
